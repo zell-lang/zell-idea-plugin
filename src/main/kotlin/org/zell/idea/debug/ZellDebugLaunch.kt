@@ -30,22 +30,16 @@ object ZellDebugLaunch {
     /** The agent has not announced itself in this time: a binary without it (`--release` without `--debug-agent`). */
     const val LISTEN_TIMEOUT_MS = 20_000L
 
-    /** The prefix of a verbatim Windows path, which `zell build` writes into the agent's tables (Rust `fs::canonicalize`). */
+    /** The prefix of a verbatim Windows path, which `zell build` before 0.1.0-rc.3 wrote into the agent's tables. */
     private const val VERBATIM = """\\?\"""
 
-    private val DRIVE_PATH = Regex("""[A-Za-z]:\\.*""")
-
     /**
-     * A source path as the agent knows it. The agent compares paths exactly, then by `/`-separated suffixes; on
-     * Windows its table holds the canonical `\\?\C:\...` form, so that is what it gets.
+     * A source path as the agent knows it: the path of this machine (`C:\...` on Windows). The agent compares
+     * paths exactly, then by `/`-separated suffixes.
      */
-    fun agentPath(path: String): String {
-        if (!SystemInfo.isWindows) return path
-        val native = FileUtil.toSystemDependentName(path)
-        return if (DRIVE_PATH.matches(native)) VERBATIM + native else native
-    }
+    fun agentPath(path: String): String = if (SystemInfo.isWindows) FileUtil.toSystemDependentName(path) else path
 
-    /** A path of the agent as a path of this machine: without the verbatim prefix. */
+    /** A path of the agent as a path of this machine: without a verbatim prefix. */
     fun localPath(path: String): String = path.removePrefix(VERBATIM)
 
     fun listeningAddress(line: String): InetSocketAddress? =

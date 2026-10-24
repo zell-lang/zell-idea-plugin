@@ -13,8 +13,7 @@ class ZellDebugLaunchTest : TestCase() {
 
     fun testAgentPath() {
         if (SystemInfo.isWindows) {
-            assertEquals("""\\?\C:\work\main.zl""", ZellDebugLaunch.agentPath("C:/work/main.zl"))
-            assertEquals("""\\?\C:\work\main.zl""", ZellDebugLaunch.agentPath("""\\?\C:\work\main.zl"""))
+            assertEquals("""C:\work\main.zl""", ZellDebugLaunch.agentPath("C:/work/main.zl"))
             assertEquals("""C:\work\main.zl""", ZellDebugLaunch.localPath("""\\?\C:\work\main.zl"""))
         } else {
             assertEquals("/work/main.zl", ZellDebugLaunch.agentPath("/work/main.zl"))

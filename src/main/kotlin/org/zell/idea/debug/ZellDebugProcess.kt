@@ -282,6 +282,7 @@ class ZellDebugProcess(session: XDebugSession, private val configuration: ZellRu
                 if (!process.waitFor(if (programGone) 2_000 else 500, TimeUnit.MILLISECONDS)) process.destroyForcibly().waitFor(5, TimeUnit.SECONDS)
                 if (exitCode == null && !process.isAlive) exitCode = process.exitValue()
             }
+            exitCode?.let { print("\nProcess finished with exit code $it\n", ProcessOutputTypes.SYSTEM) }
             handler.finish(exitCode)
             stopped.setResult(Unit)
             binary?.let { runCatching { Files.deleteIfExists(it) }.onFailure { _ -> it.toFile().deleteOnExit() } }

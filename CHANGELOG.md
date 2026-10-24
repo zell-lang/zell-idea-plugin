@@ -17,7 +17,7 @@ release. Move entries under a dated heading when cutting a stable release.
 - Zell icon on package manifests; the language server in the status bar's Language Services widget
 - Editor banner with Download and Settings when the toolchain is missing; tool versions on the settings page
 - New file kinds (main program, test file), Surround With `try … catch`, postfix `.var` and `.return`
-- Debugger for Zell run configurations: line breakpoints with conditions, hit counts and log messages, tasks as threads, stack, variables, Evaluate, stepping, Run to Cursor (in-process debug agent, needs zell 0.1.0-rc.2 or newer)
+- Debugger for Zell run configurations: line breakpoints with conditions, hit counts and log messages, tasks as threads, stack, variables, Evaluate, stepping, Run to Cursor (in-process debug agent, needs zell 0.1.0-rc.3 or newer)
 
 ## 2026.10.0
 
