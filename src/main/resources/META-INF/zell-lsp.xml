@@ -1,4 +1,4 @@
-<!-- Loaded only when com.intellij.modules.ultimate is present (the platform LSP API). -->
+<!-- Loaded when com.intellij.modules.lsp (the platform LSP API) is present. -->
 <idea-plugin>
     <extensions defaultExtensionNs="com.intellij">
         <platform.lsp.serverSupportProvider implementation="org.zell.idea.lsp.ZellLspServerSupportProvider"/>

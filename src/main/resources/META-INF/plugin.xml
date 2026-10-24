@@ -18,9 +18,8 @@
 
     <depends>com.intellij.modules.platform</depends>
     <depends>com.intellij.modules.lang</depends>
-    <!-- The platform LSP API exists only in commercial IDEs; without it the plugin
-         still loads (PSI features only). -->
-    <depends optional="true" config-file="zell-lsp.xml">com.intellij.modules.ultimate</depends>
+    <!-- The platform LSP API; without it the plugin still loads (PSI features only). -->
+    <depends optional="true" config-file="zell-lsp.xml">com.intellij.modules.lsp</depends>
 
     <extensions defaultExtensionNs="com.intellij">
         <fileType name="Zell" language="Zell" extensions="zl"
