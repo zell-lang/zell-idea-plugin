@@ -10,6 +10,7 @@ import com.intellij.util.messages.Topic
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.Paths
+import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * Locates the Zell toolchain: explicit paths from [ZellToolchainSettings],
@@ -66,12 +67,33 @@ object ZellToolchain {
     /**
      * The standard library sources: `zell env ZELL_STD` (authoritative, also
      * for source checkouts), else `ZELL_HOME/std`. The process runs at most
-     * once per toolchain change and never on the EDT.
+     * once per toolchain change and never on the EDT or under a read action
+     * (the library roots are asked for in one): there the fallback is
+     * answered and the lookup goes to a pooled thread, which refreshes the
+     * library roots when it finds a different directory.
      */
     fun stdRoot(): Path? {
         if (stdResolved) return cachedStd
         val app = ApplicationManager.getApplication()
-        if (app != null && app.isDispatchThread) return fallbackStd()
+        if (app != null && (app.isDispatchThread || app.isReadAccessAllowed)) {
+            val fallback = fallbackStd()
+            if (resolving.compareAndSet(false, true)) {
+                app.executeOnPooledThread {
+                    try {
+                        if (resolveStd() != fallback) ZellLibraryRootProvider.refreshRoots()
+                    } finally {
+                        resolving.set(false)
+                    }
+                }
+            }
+            return fallback
+        }
+        return resolveStd()
+    }
+
+    private val resolving = AtomicBoolean()
+
+    private fun resolveStd(): Path? {
         val std = stdFromCompiler() ?: fallbackStd()
         cachedStd = std
         stdResolved = true

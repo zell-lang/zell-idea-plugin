@@ -31,20 +31,7 @@ class ZellLibraryRootProvider : AdditionalLibraryRootsProvider() {
     /** Re-indexes std after the toolchain settings change. */
     class ToolchainListener : ZellToolchain.Listener {
         override fun toolchainChanged() {
-            val app = ApplicationManager.getApplication()
-            app.executeOnPooledThread {
-                val newRoot = ZellToolchain.stdRoot()?.let { LocalFileSystem.getInstance().refreshAndFindFileByNioFile(it) }
-                app.invokeLater {
-                    WriteAction.run<RuntimeException> {
-                        for (project in ProjectManager.getInstance().openProjects) {
-                            if (project.isDisposed) continue
-                            AdditionalLibraryRootsListener.fireAdditionalLibraryChanged(
-                                project, LIBRARY_NAME, emptyList(), listOfNotNull(newRoot), "Zell toolchain change",
-                            )
-                        }
-                    }
-                }
-            }
+            ApplicationManager.getApplication().executeOnPooledThread { refreshRoots() }
         }
     }
 
@@ -64,5 +51,21 @@ class ZellLibraryRootProvider : AdditionalLibraryRootsProvider() {
 
     companion object {
         const val LIBRARY_NAME: String = "Zell std"
+
+        /** Tells open projects that the std root changed; call off the EDT. */
+        fun refreshRoots() {
+            val app = ApplicationManager.getApplication()
+            val newRoot = ZellToolchain.stdRoot()?.let { LocalFileSystem.getInstance().refreshAndFindFileByNioFile(it) }
+            app.invokeLater {
+                WriteAction.run<RuntimeException> {
+                    for (project in ProjectManager.getInstance().openProjects) {
+                        if (project.isDisposed) continue
+                        AdditionalLibraryRootsListener.fireAdditionalLibraryChanged(
+                            project, LIBRARY_NAME, emptyList(), listOfNotNull(newRoot), "Zell toolchain change",
+                        )
+                    }
+                }
+            }
+        }
     }
 }
