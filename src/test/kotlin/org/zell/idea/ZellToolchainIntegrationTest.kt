@@ -20,7 +20,7 @@ import java.util.concurrent.TimeUnit
 class ZellToolchainIntegrationTest : BasePlatformTestCase() {
     private fun toolchain(): File? {
         val dir = System.getProperty("zell.toolchain")?.let(::File)
-        if (dir == null || !File(dir, "zell").canExecute()) {
+        if (dir == null || !ZellTestToolchain.tool(dir, "zell").canExecute()) {
             println("SKIPPED ${name}: set ZELL_TOOLCHAIN to a directory with zell and zell-lsp")
             return null
         }
@@ -30,8 +30,8 @@ class ZellToolchainIntegrationTest : BasePlatformTestCase() {
     override fun setUp() {
         super.setUp()
         val dir = System.getProperty("zell.toolchain") ?: return
-        ZellToolchainSettings.getInstance().state.zellPath = File(dir, "zell").path
-        ZellToolchainSettings.getInstance().state.lspPath = File(dir, "zell-lsp").path
+        ZellToolchainSettings.getInstance().state.zellPath = ZellTestToolchain.tool(File(dir), "zell").path
+        ZellToolchainSettings.getInstance().state.lspPath = ZellTestToolchain.tool(File(dir), "zell-lsp").path
     }
 
     override fun tearDown() {
@@ -56,7 +56,7 @@ class ZellToolchainIntegrationTest : BasePlatformTestCase() {
     fun testZellInit() {
         val dir = toolchain() ?: return
         val target = Files.createTempDirectory("zell-init").resolve("my-app")
-        val command = ZellNewProjectWizard.initCommand(target, "my-app", false, "toml", File(dir, "zell").toPath())!!
+        val command = ZellNewProjectWizard.initCommand(target, "my-app", false, "toml", ZellTestToolchain.tool(dir, "zell").toPath())!!
         Files.createDirectories(target)
         val out = ExecUtil.execAndGetOutput(command, 30_000)
         assertEquals(out.stderr, 0, out.exitCode)
