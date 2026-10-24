@@ -71,7 +71,7 @@ src/main/kotlin/org/zell/idea/
   editor/      quote handler, spellchecker strategy, TODO indexer/pattern builder, breadcrumbs
   formatter/   `zell fmt --stdin` as the formatting service (all IDEs); an indentation-only formatting model for Enter/auto-indent
   run/         run configuration type + producers (zell run / build / test), gutter markers, test tree from `zell test --json` (SMTRunner), console filter for `file.zl:LINE`
-  debug/       (planned) XDebugProcess over DAP to the in-process agent (breakpoints, stepping per task, variables)
+  debug/       XDebugProcess over DAP to the in-process agent: `zell build -o`, the binary with ZELL_DEBUG=127.0.0.1:0,wait, DapConnection (from idea-golang-support) over the socket; line breakpoints, tasks, variables, stepping
   toolchain/   locating zell/zell-lsp, ZELL_HOME, std root, versions, settings UI
   templates/   live template context, File | New | Zell File action, new-project wizard (`zell init`); resources/liveTemplates, resources/fileTemplates
 src/main/grammar/  Zell.bnf (synced, do not edit) and Zell.flex (JFlex lexer mirroring compiler/src/lexer.rs)

@@ -67,6 +67,10 @@
         <runLineMarkerContributor language="Zell" implementationClass="org.zell.idea.run.ZellRunLineMarkerContributor"/>
         <consoleFilterProvider implementation="org.zell.idea.run.ZellConsoleFilter$Provider"/>
 
+        <!-- Debugger: DAP to the in-process agent (org.zell.idea.debug) -->
+        <programRunner implementation="org.zell.idea.debug.ZellDebugRunner"/>
+        <xdebugger.breakpointType implementation="org.zell.idea.debug.ZellLineBreakpointType"/>
+
         <!-- Templates (org.zell.idea.templates) -->
         <defaultLiveTemplates file="/liveTemplates/Zell.xml"/>
         <liveTemplateContext contextId="ZELL" implementation="org.zell.idea.templates.ZellTemplateContextType"/>
