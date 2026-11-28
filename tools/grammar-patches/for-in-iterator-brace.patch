@@ -1,0 +1,6 @@
+--- a/grammar/zell.bnf
++++ b/grammar/zell.bnf
+@@ -177 +177,2 @@
+-for_in ::= var_name (COMMA var_name)? IDENTIFIER (range_expr | expr)
++// A bare iterable name followed by `{` is the loop body, not a struct literal.
++for_in ::= var_name (COMMA var_name)? IDENTIFIER (qualified_name &LBRACE | range_expr | expr)

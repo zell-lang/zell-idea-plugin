@@ -89,6 +89,12 @@ public class ZellStatementImpl extends ASTWrapperPsiElement implements ZellState
 
   @Override
   @Nullable
+  public ZellLabeledStmt getLabeledStmt() {
+    return PsiTreeUtil.getChildOfType(this, ZellLabeledStmt.class);
+  }
+
+  @Override
+  @Nullable
   public ZellReturnStmt getReturnStmt() {
     return PsiTreeUtil.getChildOfType(this, ZellReturnStmt.class);
   }

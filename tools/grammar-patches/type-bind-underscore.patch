@@ -1,0 +1,5 @@
+--- a/grammar/zell.bnf
++++ b/grammar/zell.bnf
+@@ -187,1 +187,1 @@
+-type_bind_pattern ::= type IDENTIFIER &(COLON | COMMA)
++type_bind_pattern ::= type var_name &(COLON | COMMA)

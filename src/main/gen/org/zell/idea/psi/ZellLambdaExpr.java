@@ -22,4 +22,7 @@ public interface ZellLambdaExpr extends PsiElement {
   @Nullable
   ZellType getType();
 
+  @Nullable
+  PsiElement getIdentifier();
+
 }

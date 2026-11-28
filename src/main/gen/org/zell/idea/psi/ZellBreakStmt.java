@@ -7,4 +7,7 @@ import com.intellij.psi.PsiElement;
 
 public interface ZellBreakStmt extends PsiElement {
 
+  @Nullable
+  PsiElement getIdentifier();
+
 }

@@ -35,8 +35,8 @@ public class ZellTypeBindPatternImpl extends ASTWrapperPsiElement implements Zel
 
   @Override
   @NotNull
-  public PsiElement getIdentifier() {
-    return notNullChild(findChildByType(IDENTIFIER));
+  public ZellVarName getVarName() {
+    return notNullChild(PsiTreeUtil.getChildOfType(this, ZellVarName.class));
   }
 
 }

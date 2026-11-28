@@ -35,6 +35,12 @@ public class ZellForInImpl extends ASTWrapperPsiElement implements ZellForIn {
 
   @Override
   @Nullable
+  public ZellQualifiedName getQualifiedName() {
+    return PsiTreeUtil.getChildOfType(this, ZellQualifiedName.class);
+  }
+
+  @Override
+  @Nullable
   public ZellRangeExpr getRangeExpr() {
     return PsiTreeUtil.getChildOfType(this, ZellRangeExpr.class);
   }

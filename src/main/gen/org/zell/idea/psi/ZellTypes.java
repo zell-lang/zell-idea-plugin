@@ -50,9 +50,11 @@ public interface ZellTypes {
   IElementType IMPLEMENTS_CLAUSE = new ZellElementType("IMPLEMENTS_CLAUSE");
   IElementType IMPORT_DECL = new ZellElementType("IMPORT_DECL");
   IElementType INTERFACE_DECL = ZellStubElementTypes.factory("INTERFACE_DECL");
+  IElementType LABELED_STMT = new ZellElementType("LABELED_STMT");
   IElementType LAMBDA_EXPR = new ZellElementType("LAMBDA_EXPR");
   IElementType LAMBDA_NAMES = new ZellElementType("LAMBDA_NAMES");
   IElementType LITERAL = new ZellElementType("LITERAL");
+  IElementType LITERAL_ELEM = new ZellElementType("LITERAL_ELEM");
   IElementType MAP_ENTRY = new ZellElementType("MAP_ENTRY");
   IElementType MAP_LITERAL = new ZellElementType("MAP_LITERAL");
   IElementType MAP_TYPE = new ZellElementType("MAP_TYPE");
@@ -120,6 +122,7 @@ public interface ZellTypes {
   IElementType DEFER = new ZellTokenType("defer");
   IElementType DOT = new ZellTokenType(".");
   IElementType DOTDOT = new ZellTokenType("..");
+  IElementType ELLIPSIS = new ZellTokenType("...");
   IElementType ELSE = new ZellTokenType("else");
   IElementType ENUM = new ZellTokenType("enum");
   IElementType EQEQ = new ZellTokenType("==");
@@ -305,6 +308,9 @@ public interface ZellTypes {
       else if (type == INTERFACE_DECL) {
         return new ZellInterfaceDeclImpl(node);
       }
+      else if (type == LABELED_STMT) {
+        return new ZellLabeledStmtImpl(node);
+      }
       else if (type == LAMBDA_EXPR) {
         return new ZellLambdaExprImpl(node);
       }
@@ -313,6 +319,9 @@ public interface ZellTypes {
       }
       else if (type == LITERAL) {
         return new ZellLiteralImpl(node);
+      }
+      else if (type == LITERAL_ELEM) {
+        return new ZellLiteralElemImpl(node);
       }
       else if (type == MAP_ENTRY) {
         return new ZellMapEntryImpl(node);

@@ -7,11 +7,11 @@ import com.intellij.psi.PsiElement;
 
 public interface ZellStructLiteral extends PsiElement {
 
-  @NotNull
-  List<ZellFieldInit> getFieldInitList();
-
   @Nullable
   ZellGenericArgs getGenericArgs();
+
+  @NotNull
+  List<ZellLiteralElem> getLiteralElemList();
 
   @NotNull
   ZellQualifiedName getQualifiedName();

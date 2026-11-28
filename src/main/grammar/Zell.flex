@@ -134,6 +134,7 @@ LINE_COMMENT = "//" [^\n]*
   "|="               { return PIPEEQ; }
   "^="               { return CARETEQ; }
   "@="               { return ATEQ; }
+  "..."              { return ELLIPSIS; }
   ".."               { return DOTDOT; }
   "("                { return LPAREN; }
   ")"                { return RPAREN; }

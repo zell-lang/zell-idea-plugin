@@ -12,10 +12,10 @@ import java.io.File
  * and std/ of the zell checkout in build/zell (tools/sync-zell.sh) and
  * fails on any PsiErrorElement.
  *
- * Skipped: files whose first line is a `// error:` directive naming a
- * *lexer* diagnostic of compiler/src/lexer.rs (those programs are not
- * lexically valid; every other compile-fail program is syntactically valid
- * and must parse).
+ * Skipped: files whose first line marks a lexer diagnostic, and four known
+ * parser-negative diagnostics fixtures. Those four explicitly exercise
+ * syntax errors and parser recovery, so their PSI is expected to contain
+ * errors; semantic-error fixtures still have to parse without PSI errors.
  */
 class ZellParserCorpusTest : ParsingTestCase("", "zl", ZellParserDefinition()) {
 
@@ -34,9 +34,19 @@ class ZellParserCorpusTest : ParsingTestCase("", "zl", ZellParserDefinition()) {
 
         val failures = ArrayList<String>()
         var parsed = 0
+        var skippedLexer = 0
+        var skippedParserErrors = 0
         for (f in files) {
             val text = f.readText().replace("\r\n", "\n")
-            if (isLexicallyInvalid(text)) continue
+            if (isLexicallyInvalid(text)) {
+                skippedLexer++
+                continue
+            }
+            val relativePath = f.relativeTo(root).path.replace(File.separatorChar, '/')
+            if (isParserErrorFixture(relativePath, text)) {
+                skippedParserErrors++
+                continue
+            }
             val psi = createFile(f.name, text)
             assertEquals("PSI text differs from the file: ${f.path}", text, psi.text)
             parsed++
@@ -49,7 +59,7 @@ class ZellParserCorpusTest : ParsingTestCase("", "zl", ZellParserDefinition()) {
                 failures.add("${f.relativeTo(root)}:$line: ${e.errorDescription} | $lineText")
             }
         }
-        println("zell corpus: $parsed files parsed, ${files.size - parsed} skipped (lexer errors), ${failures.size} with parse errors")
+        println("zell corpus: $parsed files parsed, $skippedLexer skipped (lexer errors), $skippedParserErrors skipped (expected parser errors), ${failures.size} with unexpected parse errors")
         if (failures.isNotEmpty()) {
             fail(
                 "${failures.size} of $parsed corpus files have parse errors:\n" +
@@ -73,5 +83,40 @@ class ZellParserCorpusTest : ParsingTestCase("", "zl", ZellParserDefinition()) {
             val message = first.removePrefix("// error:").trim()
             return LEXER_ERRORS.any { message.startsWith(it) }
         }
+
+        /** Exact upstream syntax-error fixtures: the compiler intentionally reports parser diagnostics here. */
+        private val PARSER_ERROR_FIXTURES = mapOf(
+            "tests/spec/diagnostics/label_not_on_loop.zl" to "label here must be followed by a for or switch statement",
+            "tests/spec/diagnostics/literal_recovers_at_brace.zl" to "expected expression, found `,`",
+            "tests/spec/diagnostics/no_decrement_operator.zl" to "Zell has no --; write c.n -= 1",
+            "tests/spec/diagnostics/no_increment_operator.zl" to "Zell has no ++; write i += 1",
+        )
+
+        fun isParserErrorFixture(relativePath: String, text: String): Boolean {
+            val expected = PARSER_ERROR_FIXTURES[relativePath] ?: return false
+            val first = text.lineSequence().firstOrNull()?.trim() ?: return false
+            return first == "// error: $expected"
+        }
+    }
+
+    fun testParserErrorFixtureExclusionsAreExact() {
+        assertTrue(
+            isParserErrorFixture(
+                "tests/spec/diagnostics/no_increment_operator.zl",
+                "// error: Zell has no ++; write i += 1\nfunc main() {}",
+            ),
+        )
+        assertFalse(
+            isParserErrorFixture(
+                "tests/spec/diagnostics/another_fixture.zl",
+                "// error: Zell has no ++; write i += 1\nfunc main() {}",
+            ),
+        )
+        assertFalse(
+            isParserErrorFixture(
+                "tests/spec/diagnostics/no_increment_operator.zl",
+                "// error: different diagnostic\nfunc main() {}",
+            ),
+        )
     }
 }

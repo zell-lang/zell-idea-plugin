@@ -11,6 +11,9 @@ public interface ZellForIn extends PsiElement {
   ZellExpr getExpr();
 
   @Nullable
+  ZellQualifiedName getQualifiedName();
+
+  @Nullable
   ZellRangeExpr getRangeExpr();
 
   @NotNull

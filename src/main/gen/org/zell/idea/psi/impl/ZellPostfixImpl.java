@@ -57,4 +57,16 @@ public class ZellPostfixImpl extends ASTWrapperPsiElement implements ZellPostfix
     return PsiTreeUtil.getChildOfType(this, ZellRangeExpr.class);
   }
 
+  @Override
+  @Nullable
+  public PsiElement getFloatLiteral() {
+    return findChildByType(FLOAT_LITERAL);
+  }
+
+  @Override
+  @Nullable
+  public PsiElement getIntLiteral() {
+    return findChildByType(INT_LITERAL);
+  }
+
 }

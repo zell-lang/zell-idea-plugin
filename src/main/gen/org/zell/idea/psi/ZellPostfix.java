@@ -22,4 +22,10 @@ public interface ZellPostfix extends PsiElement {
   @Nullable
   ZellRangeExpr getRangeExpr();
 
+  @Nullable
+  PsiElement getFloatLiteral();
+
+  @Nullable
+  PsiElement getIntLiteral();
+
 }

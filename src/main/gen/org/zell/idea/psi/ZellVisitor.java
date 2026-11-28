@@ -171,6 +171,10 @@ public class ZellVisitor extends PsiElementVisitor {
     visitNamedElement(o);
   }
 
+  public void visitLabeledStmt(@NotNull ZellLabeledStmt o) {
+    visitPsiElement(o);
+  }
+
   public void visitLambdaExpr(@NotNull ZellLambdaExpr o) {
     visitPsiElement(o);
   }
@@ -180,6 +184,10 @@ public class ZellVisitor extends PsiElementVisitor {
   }
 
   public void visitLiteral(@NotNull ZellLiteral o) {
+    visitPsiElement(o);
+  }
+
+  public void visitLiteralElem(@NotNull ZellLiteralElem o) {
     visitPsiElement(o);
   }
 

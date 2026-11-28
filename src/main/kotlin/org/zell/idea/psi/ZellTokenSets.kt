@@ -35,7 +35,7 @@ object ZellTokenSets {
 
     @JvmField
     val OPERATORS: TokenSet = TokenSet.create(
-        ZellTypes.DOTDOT, ZellTypes.BANG, ZellTypes.ARROW,
+        ZellTypes.DOTDOT, ZellTypes.ELLIPSIS, ZellTypes.BANG, ZellTypes.ARROW,
         ZellTypes.AMP, ZellTypes.STAR, ZellTypes.PLUS, ZellTypes.MINUS, ZellTypes.SLASH,
         ZellTypes.PERCENT, ZellTypes.PIPE, ZellTypes.CARET, ZellTypes.SHL, ZellTypes.SHR,
         ZellTypes.ANDAND, ZellTypes.OROR, ZellTypes.LT, ZellTypes.GT, ZellTypes.LE,

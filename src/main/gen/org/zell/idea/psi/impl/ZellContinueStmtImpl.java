@@ -27,4 +27,10 @@ public class ZellContinueStmtImpl extends ASTWrapperPsiElement implements ZellCo
     else super.accept(visitor);
   }
 
+  @Override
+  @Nullable
+  public PsiElement getIdentifier() {
+    return findChildByType(IDENTIFIER);
+  }
+
 }

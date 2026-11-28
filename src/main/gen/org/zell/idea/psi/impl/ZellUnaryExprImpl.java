@@ -35,6 +35,12 @@ public class ZellUnaryExprImpl extends ASTWrapperPsiElement implements ZellUnary
 
   @Override
   @Nullable
+  public ZellTryExpr getTryExpr() {
+    return PsiTreeUtil.getChildOfType(this, ZellTryExpr.class);
+  }
+
+  @Override
+  @Nullable
   public ZellUnaryExpr getUnaryExpr() {
     return PsiTreeUtil.getChildOfType(this, ZellUnaryExpr.class);
   }

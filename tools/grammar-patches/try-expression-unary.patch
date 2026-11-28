@@ -1,0 +1,5 @@
+--- a/grammar/zell.bnf
++++ b/grammar/zell.bnf
+@@ -229 +229 @@
+-unary_expr ::= (MINUS | BANG | AMP | STAR | AWAIT) unary_expr | postfix_expr
++unary_expr ::= (MINUS | BANG | AMP | STAR | AWAIT) unary_expr | try_expr | postfix_expr

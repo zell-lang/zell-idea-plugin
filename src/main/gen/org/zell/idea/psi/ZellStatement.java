@@ -38,6 +38,9 @@ public interface ZellStatement extends PsiElement {
   ZellIfStmt getIfStmt();
 
   @Nullable
+  ZellLabeledStmt getLabeledStmt();
+
+  @Nullable
   ZellReturnStmt getReturnStmt();
 
   @Nullable

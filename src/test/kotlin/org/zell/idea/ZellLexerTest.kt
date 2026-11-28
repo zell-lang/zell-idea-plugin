@@ -58,6 +58,7 @@ class ZellLexerTest {
         check("0..10", "INT_LITERAL DOTDOT INT_LITERAL SEMI")
         check("t.0", "IDENTIFIER DOT INT_LITERAL SEMI")
         check("s[1..]", "IDENTIFIER LBRACKET INT_LITERAL DOTDOT RBRACKET SEMI")
+        check("f(xs...)", "IDENTIFIER LPAREN IDENTIFIER ELLIPSIS RPAREN SEMI")
     }
 
     @Test

@@ -11,6 +11,6 @@ public interface ZellTypeBindPattern extends PsiElement {
   ZellType getType();
 
   @NotNull
-  PsiElement getIdentifier();
+  ZellVarName getVarName();
 
 }

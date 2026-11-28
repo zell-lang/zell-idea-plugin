@@ -28,15 +28,15 @@ public class ZellStructLiteralImpl extends ASTWrapperPsiElement implements ZellS
   }
 
   @Override
-  @NotNull
-  public List<ZellFieldInit> getFieldInitList() {
-    return PsiTreeUtil.getChildrenOfTypeAsList(this, ZellFieldInit.class);
-  }
-
-  @Override
   @Nullable
   public ZellGenericArgs getGenericArgs() {
     return PsiTreeUtil.getChildOfType(this, ZellGenericArgs.class);
+  }
+
+  @Override
+  @NotNull
+  public List<ZellLiteralElem> getLiteralElemList() {
+    return PsiTreeUtil.getChildrenOfTypeAsList(this, ZellLiteralElem.class);
   }
 
   @Override

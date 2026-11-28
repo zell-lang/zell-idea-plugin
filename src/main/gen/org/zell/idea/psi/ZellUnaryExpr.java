@@ -11,6 +11,9 @@ public interface ZellUnaryExpr extends PsiElement {
   ZellPostfixExpr getPostfixExpr();
 
   @Nullable
+  ZellTryExpr getTryExpr();
+
+  @Nullable
   ZellUnaryExpr getUnaryExpr();
 
 }

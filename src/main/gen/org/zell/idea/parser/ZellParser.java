@@ -391,25 +391,34 @@ public class ZellParser implements PsiParser, LightPsiParser {
   }
 
   /* ********************************************************** */
-  // BREAK
+  // BREAK IDENTIFIER?
   public static boolean break_stmt(PsiBuilder builder_, int level_) {
     if (!recursion_guard_(builder_, level_, "break_stmt")) return false;
     if (!nextTokenIs(builder_, BREAK)) return false;
     boolean result_;
     Marker marker_ = enter_section_(builder_);
     result_ = consumeToken(builder_, BREAK);
+    result_ = result_ && break_stmt_1(builder_, level_ + 1);
     exit_section_(builder_, marker_, BREAK_STMT, result_);
     return result_;
   }
 
+  // IDENTIFIER?
+  private static boolean break_stmt_1(PsiBuilder builder_, int level_) {
+    if (!recursion_guard_(builder_, level_, "break_stmt_1")) return false;
+    consumeToken(builder_, IDENTIFIER);
+    return true;
+  }
+
   /* ********************************************************** */
-  // (field_name COLON)? expr
+  // (field_name COLON)? expr ELLIPSIS?
   public static boolean call_arg(PsiBuilder builder_, int level_) {
     if (!recursion_guard_(builder_, level_, "call_arg")) return false;
     boolean result_;
     Marker marker_ = enter_section_(builder_, level_, _NONE_, CALL_ARG, "<call arg>");
     result_ = call_arg_0(builder_, level_ + 1);
     result_ = result_ && expr(builder_, level_ + 1);
+    result_ = result_ && call_arg_2(builder_, level_ + 1);
     exit_section_(builder_, level_, marker_, result_, false, null);
     return result_;
   }
@@ -430,6 +439,13 @@ public class ZellParser implements PsiParser, LightPsiParser {
     result_ = result_ && consumeToken(builder_, COLON);
     exit_section_(builder_, marker_, null, result_);
     return result_;
+  }
+
+  // ELLIPSIS?
+  private static boolean call_arg_2(PsiBuilder builder_, int level_) {
+    if (!recursion_guard_(builder_, level_, "call_arg_2")) return false;
+    consumeToken(builder_, ELLIPSIS);
+    return true;
   }
 
   /* ********************************************************** */
@@ -502,15 +518,23 @@ public class ZellParser implements PsiParser, LightPsiParser {
   }
 
   /* ********************************************************** */
-  // CONTINUE
+  // CONTINUE IDENTIFIER?
   public static boolean continue_stmt(PsiBuilder builder_, int level_) {
     if (!recursion_guard_(builder_, level_, "continue_stmt")) return false;
     if (!nextTokenIs(builder_, CONTINUE)) return false;
     boolean result_;
     Marker marker_ = enter_section_(builder_);
     result_ = consumeToken(builder_, CONTINUE);
+    result_ = result_ && continue_stmt_1(builder_, level_ + 1);
     exit_section_(builder_, marker_, CONTINUE_STMT, result_);
     return result_;
+  }
+
+  // IDENTIFIER?
+  private static boolean continue_stmt_1(PsiBuilder builder_, int level_) {
+    if (!recursion_guard_(builder_, level_, "continue_stmt_1")) return false;
+    consumeToken(builder_, IDENTIFIER);
+    return true;
   }
 
   /* ********************************************************** */
@@ -963,7 +987,7 @@ public class ZellParser implements PsiParser, LightPsiParser {
   }
 
   /* ********************************************************** */
-  // var_name (COMMA var_name)? IDENTIFIER (range_expr | expr)
+  // var_name (COMMA var_name)? IDENTIFIER (qualified_name &LBRACE | range_expr | expr)
   public static boolean for_in(PsiBuilder builder_, int level_) {
     if (!recursion_guard_(builder_, level_, "for_in")) return false;
     if (!nextTokenIs(builder_, "<for in>", IDENTIFIER, UNDERSCORE)) return false;
@@ -995,12 +1019,36 @@ public class ZellParser implements PsiParser, LightPsiParser {
     return result_;
   }
 
-  // range_expr | expr
+  // qualified_name &LBRACE | range_expr | expr
   private static boolean for_in_3(PsiBuilder builder_, int level_) {
     if (!recursion_guard_(builder_, level_, "for_in_3")) return false;
     boolean result_;
-    result_ = range_expr(builder_, level_ + 1);
+    Marker marker_ = enter_section_(builder_);
+    result_ = for_in_3_0(builder_, level_ + 1);
+    if (!result_) result_ = range_expr(builder_, level_ + 1);
     if (!result_) result_ = expr(builder_, level_ + 1);
+    exit_section_(builder_, marker_, null, result_);
+    return result_;
+  }
+
+  // qualified_name &LBRACE
+  private static boolean for_in_3_0(PsiBuilder builder_, int level_) {
+    if (!recursion_guard_(builder_, level_, "for_in_3_0")) return false;
+    boolean result_;
+    Marker marker_ = enter_section_(builder_);
+    result_ = qualified_name(builder_, level_ + 1);
+    result_ = result_ && for_in_3_0_1(builder_, level_ + 1);
+    exit_section_(builder_, marker_, null, result_);
+    return result_;
+  }
+
+  // &LBRACE
+  private static boolean for_in_3_0_1(PsiBuilder builder_, int level_) {
+    if (!recursion_guard_(builder_, level_, "for_in_3_0_1")) return false;
+    boolean result_;
+    Marker marker_ = enter_section_(builder_, level_, _AND_);
+    result_ = consumeToken(builder_, LBRACE);
+    exit_section_(builder_, level_, marker_, result_, false, null);
     return result_;
   }
 
@@ -1463,14 +1511,38 @@ public class ZellParser implements PsiParser, LightPsiParser {
   }
 
   /* ********************************************************** */
+  // IDENTIFIER COLON (for_stmt | switch_stmt)
+  public static boolean labeled_stmt(PsiBuilder builder_, int level_) {
+    if (!recursion_guard_(builder_, level_, "labeled_stmt")) return false;
+    if (!nextTokenIs(builder_, IDENTIFIER)) return false;
+    boolean result_;
+    Marker marker_ = enter_section_(builder_);
+    result_ = consumeTokens(builder_, 0, IDENTIFIER, COLON);
+    result_ = result_ && labeled_stmt_2(builder_, level_ + 1);
+    exit_section_(builder_, marker_, LABELED_STMT, result_);
+    return result_;
+  }
+
+  // for_stmt | switch_stmt
+  private static boolean labeled_stmt_2(PsiBuilder builder_, int level_) {
+    if (!recursion_guard_(builder_, level_, "labeled_stmt_2")) return false;
+    boolean result_;
+    result_ = for_stmt(builder_, level_ + 1);
+    if (!result_) result_ = switch_stmt(builder_, level_ + 1);
+    return result_;
+  }
+
+  /* ********************************************************** */
   // ASYNC? FUNC LPAREN param_list? RPAREN type? block
   //               | ASYNC? LPAREN (param_list | lambda_names)? RPAREN ARROW (block | expr)
+  //               | ASYNC? IDENTIFIER ARROW (block | expr)
   public static boolean lambda_expr(PsiBuilder builder_, int level_) {
     if (!recursion_guard_(builder_, level_, "lambda_expr")) return false;
     boolean result_;
     Marker marker_ = enter_section_(builder_, level_, _NONE_, LAMBDA_EXPR, "<lambda expr>");
     result_ = lambda_expr_0(builder_, level_ + 1);
     if (!result_) result_ = lambda_expr_1(builder_, level_ + 1);
+    if (!result_) result_ = lambda_expr_2(builder_, level_ + 1);
     exit_section_(builder_, level_, marker_, result_, false, null);
     return result_;
   }
@@ -1557,6 +1629,34 @@ public class ZellParser implements PsiParser, LightPsiParser {
     return result_;
   }
 
+  // ASYNC? IDENTIFIER ARROW (block | expr)
+  private static boolean lambda_expr_2(PsiBuilder builder_, int level_) {
+    if (!recursion_guard_(builder_, level_, "lambda_expr_2")) return false;
+    boolean result_;
+    Marker marker_ = enter_section_(builder_);
+    result_ = lambda_expr_2_0(builder_, level_ + 1);
+    result_ = result_ && consumeTokens(builder_, 0, IDENTIFIER, ARROW);
+    result_ = result_ && lambda_expr_2_3(builder_, level_ + 1);
+    exit_section_(builder_, marker_, null, result_);
+    return result_;
+  }
+
+  // ASYNC?
+  private static boolean lambda_expr_2_0(PsiBuilder builder_, int level_) {
+    if (!recursion_guard_(builder_, level_, "lambda_expr_2_0")) return false;
+    consumeToken(builder_, ASYNC);
+    return true;
+  }
+
+  // block | expr
+  private static boolean lambda_expr_2_3(PsiBuilder builder_, int level_) {
+    if (!recursion_guard_(builder_, level_, "lambda_expr_2_3")) return false;
+    boolean result_;
+    result_ = block(builder_, level_ + 1);
+    if (!result_) result_ = expr(builder_, level_ + 1);
+    return result_;
+  }
+
   /* ********************************************************** */
   // IDENTIFIER (COMMA IDENTIFIER)*
   public static boolean lambda_names(PsiBuilder builder_, int level_) {
@@ -1605,6 +1705,47 @@ public class ZellParser implements PsiParser, LightPsiParser {
     if (!result_) result_ = consumeToken(builder_, TRUE);
     if (!result_) result_ = consumeToken(builder_, FALSE);
     exit_section_(builder_, level_, marker_, result_, false, null);
+    return result_;
+  }
+
+  /* ********************************************************** */
+  // field_init | expr (COLON expr)?
+  public static boolean literal_elem(PsiBuilder builder_, int level_) {
+    if (!recursion_guard_(builder_, level_, "literal_elem")) return false;
+    boolean result_;
+    Marker marker_ = enter_section_(builder_, level_, _NONE_, LITERAL_ELEM, "<literal elem>");
+    result_ = field_init(builder_, level_ + 1);
+    if (!result_) result_ = literal_elem_1(builder_, level_ + 1);
+    exit_section_(builder_, level_, marker_, result_, false, null);
+    return result_;
+  }
+
+  // expr (COLON expr)?
+  private static boolean literal_elem_1(PsiBuilder builder_, int level_) {
+    if (!recursion_guard_(builder_, level_, "literal_elem_1")) return false;
+    boolean result_;
+    Marker marker_ = enter_section_(builder_);
+    result_ = expr(builder_, level_ + 1);
+    result_ = result_ && literal_elem_1_1(builder_, level_ + 1);
+    exit_section_(builder_, marker_, null, result_);
+    return result_;
+  }
+
+  // (COLON expr)?
+  private static boolean literal_elem_1_1(PsiBuilder builder_, int level_) {
+    if (!recursion_guard_(builder_, level_, "literal_elem_1_1")) return false;
+    literal_elem_1_1_0(builder_, level_ + 1);
+    return true;
+  }
+
+  // COLON expr
+  private static boolean literal_elem_1_1_0(PsiBuilder builder_, int level_) {
+    if (!recursion_guard_(builder_, level_, "literal_elem_1_1_0")) return false;
+    boolean result_;
+    Marker marker_ = enter_section_(builder_);
+    result_ = consumeToken(builder_, COLON);
+    result_ = result_ && expr(builder_, level_ + 1);
+    exit_section_(builder_, marker_, null, result_);
     return result_;
   }
 
@@ -1876,49 +2017,84 @@ public class ZellParser implements PsiParser, LightPsiParser {
 
   /* ********************************************************** */
   // attribute* IDENTIFIER (COMMA IDENTIFIER)* type
+  //                | attribute* IDENTIFIER ELLIPSIS type
   public static boolean param_group(PsiBuilder builder_, int level_) {
     if (!recursion_guard_(builder_, level_, "param_group")) return false;
     if (!nextTokenIs(builder_, "<param group>", AT, IDENTIFIER)) return false;
     boolean result_;
     Marker marker_ = enter_section_(builder_, level_, _NONE_, PARAM_GROUP, "<param group>");
     result_ = param_group_0(builder_, level_ + 1);
-    result_ = result_ && consumeToken(builder_, IDENTIFIER);
-    result_ = result_ && param_group_2(builder_, level_ + 1);
-    result_ = result_ && type(builder_, level_ + 1);
+    if (!result_) result_ = param_group_1(builder_, level_ + 1);
     exit_section_(builder_, level_, marker_, result_, false, null);
     return result_;
   }
 
-  // attribute*
+  // attribute* IDENTIFIER (COMMA IDENTIFIER)* type
   private static boolean param_group_0(PsiBuilder builder_, int level_) {
     if (!recursion_guard_(builder_, level_, "param_group_0")) return false;
+    boolean result_;
+    Marker marker_ = enter_section_(builder_);
+    result_ = param_group_0_0(builder_, level_ + 1);
+    result_ = result_ && consumeToken(builder_, IDENTIFIER);
+    result_ = result_ && param_group_0_2(builder_, level_ + 1);
+    result_ = result_ && type(builder_, level_ + 1);
+    exit_section_(builder_, marker_, null, result_);
+    return result_;
+  }
+
+  // attribute*
+  private static boolean param_group_0_0(PsiBuilder builder_, int level_) {
+    if (!recursion_guard_(builder_, level_, "param_group_0_0")) return false;
     while (true) {
       int pos_ = current_position_(builder_);
       if (!attribute(builder_, level_ + 1)) break;
-      if (!empty_element_parsed_guard_(builder_, "param_group_0", pos_)) break;
+      if (!empty_element_parsed_guard_(builder_, "param_group_0_0", pos_)) break;
     }
     return true;
   }
 
   // (COMMA IDENTIFIER)*
-  private static boolean param_group_2(PsiBuilder builder_, int level_) {
-    if (!recursion_guard_(builder_, level_, "param_group_2")) return false;
+  private static boolean param_group_0_2(PsiBuilder builder_, int level_) {
+    if (!recursion_guard_(builder_, level_, "param_group_0_2")) return false;
     while (true) {
       int pos_ = current_position_(builder_);
-      if (!param_group_2_0(builder_, level_ + 1)) break;
-      if (!empty_element_parsed_guard_(builder_, "param_group_2", pos_)) break;
+      if (!param_group_0_2_0(builder_, level_ + 1)) break;
+      if (!empty_element_parsed_guard_(builder_, "param_group_0_2", pos_)) break;
     }
     return true;
   }
 
   // COMMA IDENTIFIER
-  private static boolean param_group_2_0(PsiBuilder builder_, int level_) {
-    if (!recursion_guard_(builder_, level_, "param_group_2_0")) return false;
+  private static boolean param_group_0_2_0(PsiBuilder builder_, int level_) {
+    if (!recursion_guard_(builder_, level_, "param_group_0_2_0")) return false;
     boolean result_;
     Marker marker_ = enter_section_(builder_);
     result_ = consumeTokens(builder_, 0, COMMA, IDENTIFIER);
     exit_section_(builder_, marker_, null, result_);
     return result_;
+  }
+
+  // attribute* IDENTIFIER ELLIPSIS type
+  private static boolean param_group_1(PsiBuilder builder_, int level_) {
+    if (!recursion_guard_(builder_, level_, "param_group_1")) return false;
+    boolean result_;
+    Marker marker_ = enter_section_(builder_);
+    result_ = param_group_1_0(builder_, level_ + 1);
+    result_ = result_ && consumeTokens(builder_, 0, IDENTIFIER, ELLIPSIS);
+    result_ = result_ && type(builder_, level_ + 1);
+    exit_section_(builder_, marker_, null, result_);
+    return result_;
+  }
+
+  // attribute*
+  private static boolean param_group_1_0(PsiBuilder builder_, int level_) {
+    if (!recursion_guard_(builder_, level_, "param_group_1_0")) return false;
+    while (true) {
+      int pos_ = current_position_(builder_);
+      if (!attribute(builder_, level_ + 1)) break;
+      if (!empty_element_parsed_guard_(builder_, "param_group_1_0", pos_)) break;
+    }
+    return true;
   }
 
   /* ********************************************************** */
@@ -2000,6 +2176,9 @@ public class ZellParser implements PsiParser, LightPsiParser {
 
   /* ********************************************************** */
   // DOT name_segment
+  //           // tuple element `t.0`; `t.0.1` is nested access (the compiler's lexer
+  //           // reads a number right after `.` as an index; this lexer sees FLOAT `0.1`)
+  //           | DOT (INT_LITERAL | FLOAT_LITERAL)
   //           | LPAREN arg_list? RPAREN
   //           | LBRACKET (range_expr | expr) RBRACKET
   //           | QUESTION (LPAREN expr RPAREN)?
@@ -2014,6 +2193,7 @@ public class ZellParser implements PsiParser, LightPsiParser {
     if (!result_) result_ = postfix_1(builder_, level_ + 1);
     if (!result_) result_ = postfix_2(builder_, level_ + 1);
     if (!result_) result_ = postfix_3(builder_, level_ + 1);
+    if (!result_) result_ = postfix_4(builder_, level_ + 1);
     if (!result_) result_ = generic_args(builder_, level_ + 1);
     exit_section_(builder_, level_, marker_, result_, false, null);
     return result_;
@@ -2030,40 +2210,60 @@ public class ZellParser implements PsiParser, LightPsiParser {
     return result_;
   }
 
-  // LPAREN arg_list? RPAREN
+  // DOT (INT_LITERAL | FLOAT_LITERAL)
   private static boolean postfix_1(PsiBuilder builder_, int level_) {
     if (!recursion_guard_(builder_, level_, "postfix_1")) return false;
     boolean result_;
     Marker marker_ = enter_section_(builder_);
-    result_ = consumeToken(builder_, LPAREN);
+    result_ = consumeToken(builder_, DOT);
     result_ = result_ && postfix_1_1(builder_, level_ + 1);
+    exit_section_(builder_, marker_, null, result_);
+    return result_;
+  }
+
+  // INT_LITERAL | FLOAT_LITERAL
+  private static boolean postfix_1_1(PsiBuilder builder_, int level_) {
+    if (!recursion_guard_(builder_, level_, "postfix_1_1")) return false;
+    boolean result_;
+    result_ = consumeToken(builder_, INT_LITERAL);
+    if (!result_) result_ = consumeToken(builder_, FLOAT_LITERAL);
+    return result_;
+  }
+
+  // LPAREN arg_list? RPAREN
+  private static boolean postfix_2(PsiBuilder builder_, int level_) {
+    if (!recursion_guard_(builder_, level_, "postfix_2")) return false;
+    boolean result_;
+    Marker marker_ = enter_section_(builder_);
+    result_ = consumeToken(builder_, LPAREN);
+    result_ = result_ && postfix_2_1(builder_, level_ + 1);
     result_ = result_ && consumeToken(builder_, RPAREN);
     exit_section_(builder_, marker_, null, result_);
     return result_;
   }
 
   // arg_list?
-  private static boolean postfix_1_1(PsiBuilder builder_, int level_) {
-    if (!recursion_guard_(builder_, level_, "postfix_1_1")) return false;
+  private static boolean postfix_2_1(PsiBuilder builder_, int level_) {
+    if (!recursion_guard_(builder_, level_, "postfix_2_1")) return false;
     arg_list(builder_, level_ + 1);
     return true;
   }
 
   // LBRACKET (range_expr | expr) RBRACKET
-  private static boolean postfix_2(PsiBuilder builder_, int level_) {
-    if (!recursion_guard_(builder_, level_, "postfix_2")) return false;
+  private static boolean postfix_3(PsiBuilder builder_, int level_) {
+    if (!recursion_guard_(builder_, level_, "postfix_3")) return false;
     boolean result_;
     Marker marker_ = enter_section_(builder_);
     result_ = consumeToken(builder_, LBRACKET);
-    result_ = result_ && postfix_2_1(builder_, level_ + 1);
+    result_ = result_ && postfix_3_1(builder_, level_ + 1);
     result_ = result_ && consumeToken(builder_, RBRACKET);
     exit_section_(builder_, marker_, null, result_);
     return result_;
   }
 
   // range_expr | expr
-  private static boolean postfix_2_1(PsiBuilder builder_, int level_) {
-    if (!recursion_guard_(builder_, level_, "postfix_2_1")) return false;
+  private static boolean postfix_3_1(PsiBuilder builder_, int level_) {
+    if (!recursion_guard_(builder_, level_, "postfix_3_1")) return false;
     boolean result_;
     result_ = range_expr(builder_, level_ + 1);
     if (!result_) result_ = expr(builder_, level_ + 1);
@@ -2071,26 +2271,26 @@ public class ZellParser implements PsiParser, LightPsiParser {
   }
 
   // QUESTION (LPAREN expr RPAREN)?
-  private static boolean postfix_3(PsiBuilder builder_, int level_) {
-    if (!recursion_guard_(builder_, level_, "postfix_3")) return false;
+  private static boolean postfix_4(PsiBuilder builder_, int level_) {
+    if (!recursion_guard_(builder_, level_, "postfix_4")) return false;
     boolean result_;
     Marker marker_ = enter_section_(builder_);
     result_ = consumeToken(builder_, QUESTION);
-    result_ = result_ && postfix_3_1(builder_, level_ + 1);
+    result_ = result_ && postfix_4_1(builder_, level_ + 1);
     exit_section_(builder_, marker_, null, result_);
     return result_;
   }
 
   // (LPAREN expr RPAREN)?
-  private static boolean postfix_3_1(PsiBuilder builder_, int level_) {
-    if (!recursion_guard_(builder_, level_, "postfix_3_1")) return false;
-    postfix_3_1_0(builder_, level_ + 1);
+  private static boolean postfix_4_1(PsiBuilder builder_, int level_) {
+    if (!recursion_guard_(builder_, level_, "postfix_4_1")) return false;
+    postfix_4_1_0(builder_, level_ + 1);
     return true;
   }
 
   // LPAREN expr RPAREN
-  private static boolean postfix_3_1_0(PsiBuilder builder_, int level_) {
-    if (!recursion_guard_(builder_, level_, "postfix_3_1_0")) return false;
+  private static boolean postfix_4_1_0(PsiBuilder builder_, int level_) {
+    if (!recursion_guard_(builder_, level_, "postfix_4_1_0")) return false;
     boolean result_;
     Marker marker_ = enter_section_(builder_);
     result_ = consumeToken(builder_, LPAREN);
@@ -2412,7 +2612,7 @@ public class ZellParser implements PsiParser, LightPsiParser {
   }
 
   /* ********************************************************** */
-  // (var_decl | const_decl | if_stmt | for_stmt | switch_stmt | try_stmt | return_stmt
+  // (labeled_stmt | var_decl | const_decl | if_stmt | for_stmt | switch_stmt | try_stmt | return_stmt
   //              | break_stmt | continue_stmt | defer_stmt | block | assign_stmt | expr_stmt) eos?
   public static boolean statement(PsiBuilder builder_, int level_) {
     if (!recursion_guard_(builder_, level_, "statement")) return false;
@@ -2424,12 +2624,13 @@ public class ZellParser implements PsiParser, LightPsiParser {
     return result_;
   }
 
-  // var_decl | const_decl | if_stmt | for_stmt | switch_stmt | try_stmt | return_stmt
+  // labeled_stmt | var_decl | const_decl | if_stmt | for_stmt | switch_stmt | try_stmt | return_stmt
   //              | break_stmt | continue_stmt | defer_stmt | block | assign_stmt | expr_stmt
   private static boolean statement_0(PsiBuilder builder_, int level_) {
     if (!recursion_guard_(builder_, level_, "statement_0")) return false;
     boolean result_;
-    result_ = var_decl(builder_, level_ + 1);
+    result_ = labeled_stmt(builder_, level_ + 1);
+    if (!result_) result_ = var_decl(builder_, level_ + 1);
     if (!result_) result_ = const_decl(builder_, level_ + 1);
     if (!result_) result_ = if_stmt(builder_, level_ + 1);
     if (!result_) result_ = for_stmt(builder_, level_ + 1);
@@ -2505,7 +2706,7 @@ public class ZellParser implements PsiParser, LightPsiParser {
   }
 
   /* ********************************************************** */
-  // qualified_name generic_args? LBRACE (field_init (COMMA field_init)* COMMA?)? RBRACE
+  // qualified_name generic_args? LBRACE (literal_elem (COMMA literal_elem)* COMMA?)? RBRACE
   public static boolean struct_literal(PsiBuilder builder_, int level_) {
     if (!recursion_guard_(builder_, level_, "struct_literal")) return false;
     boolean result_;
@@ -2526,26 +2727,26 @@ public class ZellParser implements PsiParser, LightPsiParser {
     return true;
   }
 
-  // (field_init (COMMA field_init)* COMMA?)?
+  // (literal_elem (COMMA literal_elem)* COMMA?)?
   private static boolean struct_literal_3(PsiBuilder builder_, int level_) {
     if (!recursion_guard_(builder_, level_, "struct_literal_3")) return false;
     struct_literal_3_0(builder_, level_ + 1);
     return true;
   }
 
-  // field_init (COMMA field_init)* COMMA?
+  // literal_elem (COMMA literal_elem)* COMMA?
   private static boolean struct_literal_3_0(PsiBuilder builder_, int level_) {
     if (!recursion_guard_(builder_, level_, "struct_literal_3_0")) return false;
     boolean result_;
     Marker marker_ = enter_section_(builder_);
-    result_ = field_init(builder_, level_ + 1);
+    result_ = literal_elem(builder_, level_ + 1);
     result_ = result_ && struct_literal_3_0_1(builder_, level_ + 1);
     result_ = result_ && struct_literal_3_0_2(builder_, level_ + 1);
     exit_section_(builder_, marker_, null, result_);
     return result_;
   }
 
-  // (COMMA field_init)*
+  // (COMMA literal_elem)*
   private static boolean struct_literal_3_0_1(PsiBuilder builder_, int level_) {
     if (!recursion_guard_(builder_, level_, "struct_literal_3_0_1")) return false;
     while (true) {
@@ -2556,13 +2757,13 @@ public class ZellParser implements PsiParser, LightPsiParser {
     return true;
   }
 
-  // COMMA field_init
+  // COMMA literal_elem
   private static boolean struct_literal_3_0_1_0(PsiBuilder builder_, int level_) {
     if (!recursion_guard_(builder_, level_, "struct_literal_3_0_1_0")) return false;
     boolean result_;
     Marker marker_ = enter_section_(builder_);
     result_ = consumeToken(builder_, COMMA);
-    result_ = result_ && field_init(builder_, level_ + 1);
+    result_ = result_ && literal_elem(builder_, level_ + 1);
     exit_section_(builder_, marker_, null, result_);
     return result_;
   }
@@ -2954,13 +3155,13 @@ public class ZellParser implements PsiParser, LightPsiParser {
   }
 
   /* ********************************************************** */
-  // type IDENTIFIER &(COLON | COMMA)
+  // type var_name &(COLON | COMMA)
   public static boolean type_bind_pattern(PsiBuilder builder_, int level_) {
     if (!recursion_guard_(builder_, level_, "type_bind_pattern")) return false;
     boolean result_;
     Marker marker_ = enter_section_(builder_, level_, _NONE_, TYPE_BIND_PATTERN, "<type bind pattern>");
     result_ = type(builder_, level_ + 1);
-    result_ = result_ && consumeToken(builder_, IDENTIFIER);
+    result_ = result_ && var_name(builder_, level_ + 1);
     result_ = result_ && type_bind_pattern_2(builder_, level_ + 1);
     exit_section_(builder_, level_, marker_, result_, false, null);
     return result_;
@@ -2986,12 +3187,13 @@ public class ZellParser implements PsiParser, LightPsiParser {
   }
 
   /* ********************************************************** */
-  // (MINUS | BANG | AMP | STAR | AWAIT) unary_expr | postfix_expr
+  // (MINUS | BANG | AMP | STAR | AWAIT) unary_expr | try_expr | postfix_expr
   public static boolean unary_expr(PsiBuilder builder_, int level_) {
     if (!recursion_guard_(builder_, level_, "unary_expr")) return false;
     boolean result_;
     Marker marker_ = enter_section_(builder_, level_, _COLLAPSE_, UNARY_EXPR, "<unary expr>");
     result_ = unary_expr_0(builder_, level_ + 1);
+    if (!result_) result_ = try_expr(builder_, level_ + 1);
     if (!result_) result_ = postfix_expr(builder_, level_ + 1);
     exit_section_(builder_, level_, marker_, result_, false, null);
     return result_;

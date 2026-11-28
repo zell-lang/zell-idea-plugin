@@ -57,4 +57,10 @@ public class ZellLambdaExprImpl extends ASTWrapperPsiElement implements ZellLamb
     return PsiTreeUtil.getChildOfType(this, ZellType.class);
   }
 
+  @Override
+  @Nullable
+  public PsiElement getIdentifier() {
+    return findChildByType(IDENTIFIER);
+  }
+
 }

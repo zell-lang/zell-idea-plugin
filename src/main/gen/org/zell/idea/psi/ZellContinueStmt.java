@@ -7,4 +7,7 @@ import com.intellij.psi.PsiElement;
 
 public interface ZellContinueStmt extends PsiElement {
 
+  @Nullable
+  PsiElement getIdentifier();
+
 }

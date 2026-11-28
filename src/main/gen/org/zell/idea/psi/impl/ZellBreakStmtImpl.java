@@ -27,4 +27,10 @@ public class ZellBreakStmtImpl extends ASTWrapperPsiElement implements ZellBreak
     else super.accept(visitor);
   }
 
+  @Override
+  @Nullable
+  public PsiElement getIdentifier() {
+    return findChildByType(IDENTIFIER);
+  }
+
 }
