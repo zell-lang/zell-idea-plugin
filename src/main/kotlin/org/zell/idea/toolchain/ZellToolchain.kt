@@ -14,8 +14,9 @@ import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * Locates the Zell toolchain: explicit paths from [ZellToolchainSettings],
- * then PATH, then `$ZELL_HOME/toolchain/current/bin` and
- * `~/.zell/toolchain/current/bin` (the layout of scripts/install.sh).
+ * then PATH, then `$ZELL_HOME/bin` and `~/.zell/bin` (scripts/install.sh
+ * and install.ps1 unpack the toolchain straight into `~/.zell`, like a
+ * GOROOT: `bin/`, `std/`, `targets/`, `tools/`).
  */
 object ZellToolchain {
     private val LOG = logger<ZellToolchain>()
@@ -131,7 +132,7 @@ object ZellToolchain {
         PathEnvironmentVariableUtil.findExecutableInPathOnAnyOS(name)?.toPath()?.let { return it }
         val homes = listOfNotNull(zellHome(), Paths.get(System.getProperty("user.home"), ".zell"))
         for (home in homes) {
-            val candidate = home.resolve("toolchain").resolve("current").resolve("bin").resolve(exe(name))
+            val candidate = home.resolve("bin").resolve(exe(name))
             if (Files.isExecutable(candidate)) return candidate
         }
         return null

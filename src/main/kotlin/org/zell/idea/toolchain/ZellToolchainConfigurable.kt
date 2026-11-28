@@ -20,19 +20,19 @@ class ZellToolchainConfigurable : BoundConfigurable("Zell") {
     override fun createPanel(): DialogPanel = panel {
         group("Toolchain") {
             row("zell:") {
-                textFieldWithBrowseButton("Select the zell Executable", null, FileChooserDescriptorFactory.createSingleFileNoJarsDescriptor())
+                textFieldWithBrowseButton(FileChooserDescriptorFactory.createSingleFileNoJarsDescriptor().withTitle("Select the zell Executable"))
                     .bindText(state::zellPath)
                     .align(AlignX.FILL)
-                    .comment("Empty: detect on PATH, then ~/.zell/toolchain/current/bin. Detected: ${ZellToolchain.zellExecutable() ?: "not found"}")
+                    .comment("Empty: detect on PATH, then ~/.zell/bin. Detected: ${ZellToolchain.zellExecutable() ?: "not found"}")
             }
             row("zell-lsp:") {
-                textFieldWithBrowseButton("Select the zell-lsp Executable", null, FileChooserDescriptorFactory.createSingleFileNoJarsDescriptor())
+                textFieldWithBrowseButton(FileChooserDescriptorFactory.createSingleFileNoJarsDescriptor().withTitle("Select the zell-lsp Executable"))
                     .bindText(state::lspPath)
                     .align(AlignX.FILL)
                     .comment("Empty: detect on PATH or next to zell; without it the IDE runs `zell lsp`. Detected: ${ZellToolchain.lspExecutable() ?: "not found"}")
             }
             row("ZELL_HOME:") {
-                textFieldWithBrowseButton("Select ZELL_HOME", null, FileChooserDescriptorFactory.createSingleFolderDescriptor())
+                textFieldWithBrowseButton(FileChooserDescriptorFactory.createSingleFolderDescriptor().withTitle("Select ZELL_HOME"))
                     .bindText(state::zellHome)
                     .align(AlignX.FILL)
                     .comment("The standard library comes from `zell env ZELL_STD`, else ZELL_HOME/std. Install: scripts/install.sh from the zell repository.")
