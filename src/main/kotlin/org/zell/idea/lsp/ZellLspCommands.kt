@@ -17,6 +17,7 @@ import com.intellij.openapi.ui.popup.PopupStep
 import com.intellij.openapi.ui.popup.util.BaseListPopupStep
 import com.intellij.openapi.vfs.VfsUtil
 import com.intellij.openapi.vfs.VirtualFile
+import org.zell.idea.debug.ZellDebugTestBridge
 import org.zell.idea.run.ZellPackages
 import org.zell.idea.toolchain.ZellToolchain
 import java.net.URI
@@ -28,8 +29,8 @@ import java.nio.file.Paths
  * docs/TOOLING.md "Code lens", editors/vscode/src/extension.ts):
  *
  *  - `zell.runTest [uri, name]`: `zell test <package or file> --filter ^name$ -v`;
- *  - `zell.debugTest [uri, name]`: `zell test` has no debug mode yet, so the
- *    test runs verbosely, like in VS Code;
+ *  - `zell.debugTest [uri, name]`: `zell test --debug --wait --filter ^name$`
+ *    runs under IntelliJ's Zell DAP client;
  *  - `zell.run [uri]`: `zell run <package or file>`;
  *  - `zell.showReferences [uri, position, locations]`: a list of the
  *    reference locations to navigate to.
@@ -47,8 +48,7 @@ object ZellLspCommands {
             "zell.debugTest" -> {
                 val uri = string(args, 0) ?: return true
                 val name = string(args, 1) ?: return true
-                notify(project, "Debugging a single test is not supported by `zell test` yet; running $name with -v instead.")
-                runTest(project, uri, name)
+                ZellDebugTestBridge.start(project, uri, name)
             }
             "zell.run" -> runMain(project, string(args, 0) ?: return true)
             "zell.showReferences" -> showReferences(project, args.getOrNull(2))
@@ -140,7 +140,7 @@ object ZellLspCommands {
         return if (v.isJsonPrimitive) v.asString else null
     }
 
-    private fun pathOf(uri: String): Path? = try {
+    internal fun pathOf(uri: String): Path? = try {
         Paths.get(URI(uri))
     } catch (e: Exception) {
         LOG.info("not a file URI: $uri", e)

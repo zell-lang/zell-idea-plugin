@@ -5,9 +5,23 @@ import com.intellij.testFramework.fixtures.BasePlatformTestCase
 import org.zell.idea.highlighting.ZellColors
 import org.zell.idea.highlighting.ZellSyntaxHighlighter
 import org.zell.idea.lexer.ZellHighlightingLexer
+import org.zell.idea.lsp.ZellLspServerDescriptor
 
 /** Lexer-level colours and the syntactic annotator (declaration names, attributes, namespaces). */
 class ZellHighlightingTest : BasePlatformTestCase() {
+
+    fun testSemanticColorsAreEnabledForZellFilesWithSyntaxHighlighting() {
+        val support = ZellLspServerDescriptor(project).lspCustomization.semanticTokensCustomizer as
+            com.intellij.platform.lsp.api.customization.LspSemanticTokensSupport
+        val file = myFixture.configureByText("a.zl", "namespace a\n")
+        assertTrue(support.shouldAskServerForSemanticTokens(file))
+        assertFalse(support.shouldAskServerForSemanticTokens(myFixture.configureByText("a.txt", "text")))
+        assertEquals(ZellColors.FIELD, support.getTextAttributesKey("property", emptyList()))
+        assertEquals(ZellColors.FUNCTION_DECLARATION, support.getTextAttributesKey("function", listOf("declaration")))
+        assertEquals(ZellColors.FUNCTION_CALL, support.getTextAttributesKey("function", emptyList()))
+        assertEquals(ZellColors.CONSTANT_REFERENCE, support.getTextAttributesKey("variable", listOf("readonly")))
+        assertNull(support.getTextAttributesKey("keyword", emptyList()))
+    }
 
     override fun getTestDataPath(): String = "src/test/testData/highlighting"
 

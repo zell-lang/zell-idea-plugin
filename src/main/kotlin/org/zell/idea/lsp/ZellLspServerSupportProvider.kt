@@ -4,6 +4,7 @@ import com.intellij.execution.configurations.GeneralCommandLine
 import com.intellij.notification.NotificationGroupManager
 import com.intellij.notification.NotificationType
 import com.intellij.openapi.project.Project
+import com.intellij.openapi.application.ApplicationManager
 import com.google.gson.JsonObject
 import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.platform.lsp.api.LspServer
@@ -11,6 +12,14 @@ import com.intellij.platform.lsp.api.LspServerSupportProvider
 import com.intellij.platform.lsp.api.ProjectWideLspServerDescriptor
 import com.intellij.platform.lsp.api.customization.LspCommandsSupport
 import com.intellij.platform.lsp.api.customization.LspFormattingSupport
+import com.intellij.platform.lsp.api.customization.LspCustomization
+import com.intellij.platform.lsp.api.customization.LspSemanticTokensSupport
+import com.intellij.platform.lsp.api.customization.LspDiagnosticsSupport
+import com.intellij.codeInspection.ProblemHighlightType
+import org.eclipse.lsp4j.Diagnostic
+import org.eclipse.lsp4j.DiagnosticSeverity
+import com.intellij.openapi.editor.colors.TextAttributesKey
+import com.intellij.psi.PsiFile
 import com.intellij.platform.lsp.api.lsWidget.LspServerWidgetItem
 import org.eclipse.lsp4j.Command
 import org.zell.idea.lang.ZellFileType
@@ -25,16 +34,18 @@ import java.util.concurrent.atomic.AtomicBoolean
  * the way the Go plugin hosts gopls. Loaded only in IDEs with
  * com.intellij.modules.ultimate (META-INF/zell-lsp.xml).
  *
- * Compiled and checked (javap) against IU-242.20224.300, where the LSP API
- * lives in lib/product.jar. The 242 client supports diagnostics, quick fixes,
- * code actions, completion, go to definition, hover, find references,
- * commands and formatting; semantic tokens, inlay hints and code lenses are
- * only rendered by newer platform builds (the server offers them anyway).
+ * Compiled against IU-242.20224.300 (the configured platformVersion). The
+ * plugin metadata declares build 261.* as its supported runtime range. LSP
+ * capabilities are negotiated with the host IDE; this provider only overrides
+ * Zell-specific command, formatting and initialization behavior.
  */
 
 /** Starts one zell-lsp per project when a `.zl` file is opened. */
 class ZellLspServerSupportProvider : LspServerSupportProvider {
     override fun fileOpened(project: Project, file: VirtualFile, serverStarter: LspServerSupportProvider.LspServerStarter) {
+        // Fixture tests exercise PSI independently of any toolchain installed on the host.
+        // LSP integration tests start their server explicitly.
+        if (ApplicationManager.getApplication().isUnitTestMode) return
         if (!isZellFile(file)) return
         if (ZellToolchain.lspCommandLine() == null) {
             notifyMissingToolchain(project)
@@ -82,6 +93,20 @@ internal fun isZellFile(file: VirtualFile): Boolean = file.fileType == ZellFileT
  * the overrides below only state the choices.
  */
 class ZellLspServerDescriptor(project: Project) : ProjectWideLspServerDescriptor(project, "Zell") {
+    override val lspCustomization: LspCustomization = object : LspCustomization() {
+        override val diagnosticsCustomizer = ZellDiagnosticsSupport()
+
+        override val semanticTokensCustomizer = object : LspSemanticTokensSupport() {
+            override fun shouldAskServerForSemanticTokens(psiFile: PsiFile): Boolean =
+                psiFile.fileType == ZellFileType
+
+            override val tokenModifiers: List<String> get() = super.tokenModifiers + ZellSemanticColors.MODIFIERS
+
+            override fun getTextAttributesKey(tokenType: String, modifiers: List<String>): TextAttributesKey? =
+                ZellSemanticColors.key(tokenType, modifiers)
+        }
+    }
+
     override fun isSupportedFile(file: VirtualFile): Boolean = isZellFile(file)
 
     override fun createCommandLine(): GeneralCommandLine =
@@ -111,8 +136,8 @@ class ZellLspServerDescriptor(project: Project) : ProjectWideLspServerDescriptor
     /**
      * Client-side commands of zell-lsp's code lenses (`zell.runTest`,
      * `zell.debugTest`, `zell.run`, `zell.showReferences`); see [ZellLspCommands].
-     * 242 has no LSP code lens UI, so there they are only reached through
-     * code actions; the gutter run markers (org.zell.idea.run) cover main and tests.
+     * The plugin's supported runtime range is 261.*; gutter run markers
+     * (org.zell.idea.run) remain available for main and test functions too.
      */
     override val lspCommandsSupport: LspCommandsSupport = object : LspCommandsSupport() {
         override fun executeCommand(server: LspServer, contextFile: VirtualFile, command: Command) {
@@ -136,4 +161,10 @@ class ZellLspServerDescriptor(project: Project) : ProjectWideLspServerDescriptor
             serverExplicitlyWantsToFormatThisFile: Boolean,
         ): Boolean = isZellFile(file)
     }
+}
+
+/** An unused-code tag must not replace the underline of a compiler error with grey text. */
+internal class ZellDiagnosticsSupport : LspDiagnosticsSupport() {
+    override fun getSpecialHighlightType(diagnostic: Diagnostic): ProblemHighlightType? =
+        if (diagnostic.severity == DiagnosticSeverity.Error) null else super.getSpecialHighlightType(diagnostic)
 }

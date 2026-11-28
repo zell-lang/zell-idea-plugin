@@ -40,4 +40,17 @@ object ZellColors {
     @JvmField val CONST_DECLARATION: TextAttributesKey = createTextAttributesKey("ZELL_CONST_DECLARATION", D.CONSTANT)
     /** The path after `namespace` and `import`. */
     @JvmField val NAMESPACE: TextAttributesKey = createTextAttributesKey("ZELL_NAMESPACE", D.CLASS_REFERENCE)
+
+    // zell-lsp semantic tokens (org.zell.idea.lsp.ZellSemanticColors)
+    @JvmField val TYPE_REFERENCE: TextAttributesKey = createTextAttributesKey("ZELL_TYPE_REFERENCE", D.CLASS_REFERENCE)
+    @JvmField val INTERFACE_REFERENCE: TextAttributesKey = createTextAttributesKey("ZELL_INTERFACE_REFERENCE", D.INTERFACE_NAME)
+    @JvmField val ENUM_MEMBER: TextAttributesKey = createTextAttributesKey("ZELL_ENUM_MEMBER", D.STATIC_FIELD)
+    @JvmField val FUNCTION_CALL: TextAttributesKey = createTextAttributesKey("ZELL_FUNCTION_CALL", D.FUNCTION_CALL)
+    @JvmField val METHOD_DECLARATION: TextAttributesKey = createTextAttributesKey("ZELL_METHOD_DECLARATION", D.FUNCTION_DECLARATION)
+    @JvmField val METHOD_CALL: TextAttributesKey = createTextAttributesKey("ZELL_METHOD_CALL", D.INSTANCE_METHOD)
+    @JvmField val STATIC_METHOD_CALL: TextAttributesKey = createTextAttributesKey("ZELL_STATIC_METHOD_CALL", D.STATIC_METHOD)
+    @JvmField val FIELD: TextAttributesKey = createTextAttributesKey("ZELL_FIELD", D.INSTANCE_FIELD)
+    @JvmField val LOCAL_VARIABLE: TextAttributesKey = createTextAttributesKey("ZELL_LOCAL_VARIABLE", D.LOCAL_VARIABLE)
+    @JvmField val CONSTANT_REFERENCE: TextAttributesKey = createTextAttributesKey("ZELL_CONSTANT_REFERENCE", D.CONSTANT)
+    @JvmField val PARAMETER: TextAttributesKey = createTextAttributesKey("ZELL_PARAMETER", D.PARAMETER)
 }

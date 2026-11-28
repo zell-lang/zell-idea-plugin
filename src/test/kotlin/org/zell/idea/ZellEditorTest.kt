@@ -2,7 +2,7 @@ package org.zell.idea
 
 import com.intellij.psi.search.PsiTodoSearchHelper
 import com.intellij.psi.util.PsiTreeUtil
-import com.intellij.spellchecker.inspections.SpellCheckingInspection
+import com.intellij.grazie.spellcheck.GrazieSpellCheckingInspection
 import com.intellij.testFramework.fixtures.BasePlatformTestCase
 import org.zell.idea.editor.ZellBreadcrumbsProvider
 import org.zell.idea.psi.impl.ZellDeclMixin
@@ -45,10 +45,10 @@ class ZellEditorTest : BasePlatformTestCase() {
     }
 
     fun testSpellcheckingCommentsStringsAndNames() {
-        myFixture.enableInspections(SpellCheckingInspection())
+        myFixture.enableInspections(GrazieSpellCheckingInspection())
         myFixture.configureByText(
             "a.zl",
-            "namespace a\n\n// a <TYPO>mispeled</TYPO> word\nfunc <TYPO>Wrold</TYPO>() string {\n    return \"<TYPO>helo</TYPO> there\"\n}\n",
+            "namespace a\n\n// a <TYPO>mispeled</TYPO> word\nfunc <TYPO>Wrold</TYPO>() string {\n    return \"<TYPO>mispeled</TYPO> there\"\n}\n",
         )
         myFixture.checkHighlighting(false, false, true)
     }
