@@ -46,8 +46,9 @@ there before writing code:
   attached as a library root so PSI-based features (structure, search by
   name, go-to-file) see std sources; navigation into std comes from the LSP,
   which already indexes `std/` and `.zell/deps`.
-- **Target**: IntelliJ Platform 2024.2+ (since 242, until 252.*), JDK 21
-  for the build (242 is compiled for Java 21), Kotlin,
+- **Target**: plugin runtime builds `261.*` (`pluginSinceBuild` and
+  `pluginUntilBuild` in `gradle.properties`); compile against IntelliJ IDEA
+  Ultimate 2024.2 (`platformVersion`) and use JDK 21, Kotlin,
   `org.jetbrains.intellij.platform` Gradle plugin 2.x (2.9.0: the newest
   that runs on Gradle 8.10). Keep `pluginSinceBuild` honest.
 - **Toolchain detection**: `zell` and `zell-lsp` on PATH, `ZELL_HOME`,
@@ -71,7 +72,7 @@ src/main/kotlin/org/zell/idea/
   editor/      quote handler, spellchecker strategy, TODO indexer/pattern builder, breadcrumbs
   formatter/   `zell fmt --stdin` as the formatting service (all IDEs); an indentation-only formatting model for Enter/auto-indent
   run/         run configuration type + producers (zell run / build / test), gutter markers, test tree from `zell test --json` (SMTRunner), console filter for `file.zl:LINE`
-  debug/       XDebugProcess over DAP to the in-process agent: `zell build -o`, the binary with ZELL_DEBUG=127.0.0.1:0,wait, DapConnection (from idea-golang-support) over the socket; line breakpoints, tasks, variables, stepping
+  debug/       XDebugProcess over DAP to the in-process agent: run configurations build with `zell build`; test code lenses use `zell test --debug --port 0 --wait`; line breakpoints, hit conditions, logpoints, task stacks, variables, evaluation and stepping
   toolchain/   locating zell/zell-lsp, ZELL_HOME, std root, versions, settings UI
   templates/   live template context, File | New | Zell File action, new-project wizard (`zell init`); resources/liveTemplates, resources/fileTemplates
 src/main/grammar/  Zell.bnf (synced, do not edit) and Zell.flex (JFlex lexer mirroring compiler/src/lexer.rs)
@@ -162,8 +163,9 @@ indexing works without a build).
 3. **Run and test**: run/build/test configurations with the test tree
    (`zell test --json`), console filters for error traces and panics,
    `zell fmt` on save option, quick documentation rendering from LSP hover.
-4. **Debugger**: DAP client to the in-process agent (`zell debug run`),
-   breakpoints with conditions/logpoints, task-aware stepping, variables.
+4. **Debugger**: DAP client to the in-process agent for run configurations
+   and individual tests (`zell test --debug --wait`), with breakpoints,
+   conditions/logpoints, task-aware stepping and variables.
 5. **Polish**: live templates, file templates, new-project wizard
    (`zell init`), color settings page, Marketplace listing, Plugin
    Verifier in CI.

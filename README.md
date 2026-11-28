@@ -8,10 +8,10 @@ language server `zell-lsp`, hosted through the platform's own LSP API
 
 The project was formerly named Slang (`.sl` files, `slang`/`slang-lsp`, plugin id `org.slang.idea`).
 
-Status: milestones 1 (skeleton) and 2 (LSP hosting) done, milestone 3 (run
-and test) done, the templates and the wizard of
-milestone 5 done; the debugger (milestone 4) is designed, not written.
-Built, tested and verified against IntelliJ IDEA Ultimate 2024.2; see
+Status: language support, LSP hosting, run/test, debugger, templates and the
+new-project wizard are implemented. The project compiles against IntelliJ
+IDEA Ultimate 2024.2; the plugin metadata declares build `261.*` as its
+supported runtime range. See
 [FIRST_RUN.md](FIRST_RUN.md) for what the first build found.
 
 ## Install
@@ -33,9 +33,10 @@ the release notes come from the **Unreleased** section of
 [CHANGELOG.md](CHANGELOG.md); the release notes add the commits since the
 previous release tag.
 
-Supported IDEs: 2024.2 – 2025.2 (builds 242 – 252.*). The LSP features need
-a commercial IDE (IntelliJ IDEA Ultimate, GoLand, WebStorm, …); in IntelliJ
-IDEA Community the plugin loads with the PSI features only.
+Supported IDE builds: `261.*` (see `pluginSinceBuild` and `pluginUntilBuild`
+in `gradle.properties`). The LSP features need a commercial IDE (IntelliJ
+IDEA Ultimate, GoLand, WebStorm, …); in IntelliJ IDEA Community the plugin
+loads with the PSI features only.
 
 Install the toolchain with `scripts/install.sh` (or `install.ps1`) from the
 zell repository; it links `zell` and `zell-lsp` into `~/.local/bin`.
@@ -58,16 +59,16 @@ zell repository; it links `zell` and `zell-lsp` into `~/.local/bin`.
 | 1 | Color scheme page (Settings › Editor › Color Scheme › Zell) | plugin |
 | 2 | Standard library (`zell env ZELL_STD`) as an external library | toolchain |
 | 2 | Diagnostics, quick fixes, code actions, go to definition, references, hover, completion, formatting (`zell fmt`) | zell-lsp |
-| 2 | Semantic tokens, inlay hints, code lenses (offered by zell-lsp; rendered only by platform builds newer than 242) | zell-lsp |
+| 2 | Semantic tokens, inlay hints and code lenses offered by zell-lsp through the platform LSP client | zell-lsp + platform |
 | 2 | Tools › Restart Zell Language Server; zell-lsp in the status bar's Language Services widget (state, restart, stop, settings) | plugin + platform |
 | 2 | Quick documentation (Ctrl+Q) and hover from zell-lsp | platform LSP client |
 | 2 | Editor banner when no toolchain is found (Download…, Settings); detected `zell` / `zell-lsp` versions on the settings page | plugin |
-| 2 | Code lens commands: Run test, Debug test (runs with `-v`), Run, N references (`zell.runTest`, `zell.debugTest`, `zell.run`, `zell.showReferences`) | zell-lsp + plugin |
+| 2 | Code lens commands: Run test, Debug test (`zell test --debug --wait --filter …`), Run, N references (`zell.runTest`, `zell.debugTest`, `zell.run`, `zell.showReferences`) | zell-lsp + plugin |
 | 3 | Run configuration **Zell**: `zell run`, `zell build`, `zell test` (target, compiler options, program arguments, test filter, working directory, environment) | plugin |
 | 3 | Gutter Run markers on `func main` and `@test` functions; Run from the editor/project view | configuration producers |
 | 3 | Test tree from `zell test --json`, with navigation to the test function | SMTRunner |
 | 3 | Links for `file.zl:LINE[:COL]` in any console: diagnostics, error traces, test reports | console filter |
-| 4 | Debugger over the in-process agent (DAP) | planned, see CLAUDE.md |
+| 4 | DAP debugger for run configurations and individual tests; breakpoints, hit conditions, logpoints, task stacks, variable inspection and scalar edits, evaluation and stepping | plugin + Zell debug agent |
 | 5 | Live templates: `func`, `afunc`, `main`, `struct`, `test`, `for`, `fori`, `iferr` (`try … catch err`), `if` | plugin |
 | 5 | Surround With › `try { … } catch err { … }`; postfix templates `.var`, `.return` | plugin |
 | 5 | File › New › Zell File: plain file, main program, test file (`<name>_test.zl`); namespace from a sibling file, the manifest or the folder | file templates |
@@ -78,7 +79,8 @@ zell repository; it links `zell` and `zell-lsp` into `~/.local/bin`.
 **Settings | Languages & Frameworks | Zell**
 
 - `zell` — the compiler. Empty: found on `PATH`, then in
-  `$ZELL_HOME/toolchain/current/bin` and `~/.zell/toolchain/current/bin`.
+  `$ZELL_HOME/bin` and `~/.zell/bin` (the installers unpack the toolchain
+  straight into `~/.zell`: `bin/`, `std/`, `targets/`, `tools/`).
 - `zell-lsp` — the language server. Empty: found on `PATH` or next to
   `zell`; when only `zell` is found the IDE runs `zell lsp`.
 - `ZELL_HOME` — used for `std/` when `zell env ZELL_STD` is unavailable.
@@ -90,6 +92,7 @@ standard library.
 
 ```sh
 tools/sync-zell.sh                 # build/zell at the pinned commit + src/main/grammar/Zell.bnf
+./gradlew generateZellLexer generateZellParser # regenerate src/main/gen after a grammar sync
 ./gradlew test                      # lexer, parser corpus, highlighting, folding, structure, run, template tests
 ZELL_TOOLCHAIN=../zell/target/release ./gradlew test   # also zell init / zell-lsp integration tests
 ./gradlew runIde                    # sandbox IDE (IntelliJ IDEA Ultimate 2024.2)

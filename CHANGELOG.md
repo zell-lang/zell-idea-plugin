@@ -17,7 +17,13 @@ release. Move entries under a dated heading when cutting a stable release.
 - Zell icon on package manifests; the language server in the status bar's Language Services widget
 - Editor banner with Download and Settings when the toolchain is missing; tool versions on the settings page
 - New file kinds (main program, test file), Surround With `try … catch`, postfix `.var` and `.return`
-- Debugger for Zell run configurations: line breakpoints with conditions, hit counts and log messages, tasks as threads, stack, variables, Evaluate, stepping, Run to Cursor (in-process debug agent, needs zell 0.1.0-rc.3 or newer)
+- DAP debugger for Zell run configurations and individual tests (`zell test --debug --wait`): line breakpoints with conditions, all Zell hit-condition forms and log messages, tasks as threads, stack, variable inspection and scalar edits, Evaluate, stepping, and Run to Cursor (in-process debug agent)
+- Sync the grammar, generated parser and PSI corpus to the Zell commit pinned in `gradle.properties`.
+
+### Changed
+- Preserve red error highlighting for compiler errors tagged as unused code.
+- Enable Zell semantic identifier colors through the platform LSP customization API on build 261.
+- The toolchain is detected in `~/.zell/bin` (`$ZELL_HOME/bin`), the flat layout the installers now use, instead of `~/.zell/toolchain/current/bin`
 
 ## 2026.10.0
 
