@@ -1,19 +1,25 @@
-import org.jetbrains.grammarkit.tasks.GenerateLexerTask
-import org.jetbrains.grammarkit.tasks.GenerateParserTask
 import org.jetbrains.intellij.platform.gradle.IntelliJPlatformType
 import org.jetbrains.intellij.platform.gradle.TestFrameworkType
+import org.jetbrains.intellij.platform.gradle.tasks.GenerateLexerTask
+import org.jetbrains.intellij.platform.gradle.tasks.GenerateParserTask
 import org.jetbrains.kotlin.gradle.dsl.KotlinVersion
 
 plugins {
     id("java")
-    id("org.jetbrains.kotlin.jvm") version "2.0.21"
-    // The version comes from the settings plugin in settings.gradle.kts (2.9.0,
-    // the newest 2.x that still runs on Gradle 8.10; 2.10+ needs Gradle 8.13).
-    id("org.jetbrains.intellij.platform")
-    id("org.jetbrains.grammarkit") version "2022.3.2.2"
+    id("org.jetbrains.kotlin.jvm") version "2.3.21"
+    id("org.jetbrains.intellij.platform") version "2.19.0"
+    // Grammar-Kit and JFlex tasks (generateLexer, generateParser) of the IntelliJ Platform Gradle Plugin.
+    id("org.jetbrains.intellij.platform.grammarkit") version "2.19.0"
 }
 
 group = providers.gradleProperty("pluginGroup").get()
+
+repositories {
+    mavenCentral()
+    intellijPlatform {
+        defaultRepositories()
+    }
+}
 
 // Plugin version: `YYYY.M.N`. CI passes `-PpluginVersion=$(date -u +%Y.%-m).<run_number>`
 // (or sets PLUGIN_VERSION) so every build has its own version; a local build
@@ -52,11 +58,11 @@ fun unreleasedChangeNotes(changelog: File): String {
     return html.toString()
 }
 
-// IntelliJ Platform 2024.2 (242) runs on and is compiled for Java 21.
+// IntelliJ Platform 2026.1 (261) runs on and is compiled for Java 21.
 kotlin {
     jvmToolchain(21)
     compilerOptions {
-        // Do not use stdlib API newer than the Kotlin bundled with 2024.2.
+        // Do not use stdlib API newer than the Kotlin bundled with the minimum supported IDE.
         apiVersion = KotlinVersion.KOTLIN_1_9
     }
 }
@@ -70,14 +76,25 @@ sourceSets {
 
 dependencies {
     intellijPlatform {
-        // The platform LSP API (com.intellij.platform.lsp.api) is only in commercial IDEs;
-        // in 242 it is part of lib/product.jar, on the classpath without bundledModule().
-        intellijIdeaUltimate(providers.gradleProperty("platformVersion"))
+        // An installed IDE (localIdePath, e.g. GIGA IDE 2026.1) is used as is; otherwise
+        // IntelliJ IDEA of platformVersion is downloaded.
+        val localIde = providers.gradleProperty("localIdePath").orNull
+        if (localIde != null && file(localIde).exists()) {
+            local(localIde)
+        } else {
+            intellijIdea(providers.gradleProperty("platformVersion"))
+        }
+        // The platform LSP client API (com.intellij.platform.lsp.api).
+        bundledModule("intellij.platform.lsp")
+        // The spellchecker is a separate module since 2026.1 (ZellSpellcheckingStrategy).
+        bundledModule("intellij.spellchecker")
         testFramework(TestFrameworkType.Platform)
         pluginVerifier()
         zipSigner()
     }
     testImplementation("junit:junit:4.13.2")
+    // Since 261 the concrete spelling inspection is provided by Natural Languages.
+    intellijPlatform { testBundledPlugin("tanvd.grazi") }
     // The platform test framework references opentest4j (assertion classes) without shipping it.
     testImplementation("org.opentest4j:opentest4j:1.3.0")
 }
@@ -101,12 +118,13 @@ intellijPlatform {
 
     pluginVerification {
         ides {
-            // Two IDEs keep CI cheap: the oldest supported Community build (no
-            // platform LSP API, so the optional zell-lsp.xml must stay unloaded) and
-            // the newest supported Ultimate (LSP API as of untilBuild). Ultimate
-            // 2024.2 is the compile target and needs no extra run.
-            create(IntelliJPlatformType.IntellijIdeaCommunity, "2024.2.4")
-            create(IntelliJPlatformType.IntellijIdeaUltimate, "2025.2")
+            // The IDE the plugin is built against (build 261 is the minimum supported one).
+            val localIde = providers.gradleProperty("localIdePath").orNull
+            if (localIde != null && file(localIde).exists()) {
+                local(file(localIde))
+            } else {
+                create(IntelliJPlatformType.IntellijIdea, providers.gradleProperty("platformVersion").get())
+            }
         }
     }
 }
@@ -116,14 +134,14 @@ intellijPlatform {
 // src/main/grammar/Zell.bnf (copied from the zell repo by tools/sync-zell.sh).
 // ---------------------------------------------------------------------------
 
-val generateZellLexer by tasks.registering(GenerateLexerTask::class) {
+val generateZellLexer = tasks.register<GenerateLexerTask>("generateZellLexer") {
     sourceFile = layout.projectDirectory.file("src/main/grammar/Zell.flex")
     // purgeOldFiles wipes this whole directory: keep it lexer-only.
     targetOutputDir = layout.projectDirectory.dir("src/main/gen/org/zell/idea/lexer")
     purgeOldFiles = true
 }
 
-val generateZellParser by tasks.registering(GenerateParserTask::class) {
+val generateZellParser = tasks.register<GenerateParserTask>("generateZellParser") {
     sourceFile = layout.projectDirectory.file("src/main/grammar/Zell.bnf")
     targetRootOutputDir = layout.projectDirectory.dir("src/main/gen")
     pathToParser = "org/zell/idea/parser/ZellParser.java"
