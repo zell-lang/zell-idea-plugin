@@ -7,6 +7,8 @@ import com.intellij.xdebugger.XExpression
 import com.intellij.xdebugger.evaluation.EvaluationMode
 import com.intellij.xdebugger.frame.XCompositeNode
 import com.intellij.xdebugger.frame.XNamedValue
+import com.intellij.xdebugger.frame.XValueModifier
+import com.intellij.xdebugger.frame.XValueModifier.XModificationCallback
 import com.intellij.xdebugger.frame.XValueChildrenList
 import com.intellij.xdebugger.frame.XValueGroup
 import com.intellij.xdebugger.frame.XValueNode
@@ -19,8 +21,8 @@ import javax.swing.Icon
 
 /**
  * A variable, a field, an element or the result of an expression, formatted by the agent (`len 3, cap 4: [1 2 3]`,
- * `Color.Green`, `error: ...`). Children come from `variables` of its reference, in pages. The agent has no
- * `setVariable`, so values are read-only.
+ * `Color.Green`, `error: ...`). Children come from `variables` of its reference, in pages. Scalar values can be
+ * edited through the agent's DAP `setVariable` request.
  */
 class ZellValue(
     private val process: ZellDebugProcess,
@@ -30,6 +32,7 @@ class ZellValue(
     private val reference: Int,
     private val indexed: Int?,
     private val evaluateName: String?,
+    private val parentReference: Int,
     private val frameId: Int,
 ) : XNamedValue(name) {
     override fun computePresentation(node: XValueNode, place: XValuePlace) {
@@ -44,6 +47,20 @@ class ZellValue(
 
     override fun computeChildren(node: XCompositeNode) = ZellValueChildren(process, reference, indexed, frameId).load(node, 0)
 
+    override fun getModifier(): XValueModifier? {
+        if (parentReference <= 0 || !isEditableScalar(type)) return null
+        return object : XValueModifier() {
+            override fun getInitialValueEditorText(): String = value
+
+            override fun setValue(expression: String, callback: XModificationCallback) {
+                process.setVariable(parentReference, name, expression).whenComplete { _, error ->
+                    if (error != null) callback.errorOccurred(ZellDebugProcess.errorText(error))
+                    else callback.valueModified()
+                }
+            }
+        }
+    }
+
     /** Add to Watches takes the agent's path of the value, not the name of the row (`[0]`, `_1`). */
     override fun calculateEvaluationExpression(): Promise<XExpression> =
         resolvedPromise(
@@ -53,10 +70,17 @@ class ZellValue(
         )
 
     companion object {
-        fun of(process: ZellDebugProcess, variable: JsonObject, frameId: Int) = ZellValue(
+        fun of(process: ZellDebugProcess, variable: JsonObject, parentReference: Int, frameId: Int) = ZellValue(
             process, variable.string("name").orEmpty(), variable.string("value").orEmpty(), variable.string("type"),
-            variable.int("variablesReference") ?: 0, variable.int("indexedVariables"), variable.string("evaluateName"), frameId,
+            variable.int("variablesReference") ?: 0, variable.int("indexedVariables"), variable.string("evaluateName"),
+            parentReference, frameId,
         )
+
+        private fun isEditableScalar(type: String?): Boolean {
+            if (type == null) return false
+            return type in setOf("bool", "byte", "char", "string", "float", "float32", "float64") ||
+                Regex("u?int(8|16|32|64)?").matches(type)
+        }
     }
 }
 
@@ -71,7 +95,7 @@ class ZellValueChildren(private val process: ZellDebugProcess, private val refer
                 if (error != null) return@whenComplete node.setErrorMessage(ZellDebugProcess.errorText(error))
                 val variables = answer.objects("variables")
                 val children = XValueChildrenList(variables.size)
-                variables.forEach { children.add(ZellValue.of(process, it, frameId)) }
+                variables.forEach { children.add(ZellValue.of(process, it, reference, frameId)) }
                 groups.forEach(children::addBottomGroup)
                 val more = variables.size >= PAGE
                 node.addChildren(children, !more)

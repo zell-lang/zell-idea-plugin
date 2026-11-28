@@ -132,11 +132,21 @@ class ZellDebugIntegrationTest : BasePlatformTestCase() {
             assertEquals(locals.toString(), "2", locals["b"])
             assertEquals("true", s.request("evaluate", json("expression" to "a == 1", "frameId" to top.int("id"), "context" to "watch")).string("result"))
 
+            val localsReference = s.request("scopes", json("frameId" to top.int("id")))
+                .objects("scopes").first().int("variablesReference")!!
+            val modified = s.request("setVariable", json(
+                "variablesReference" to localsReference,
+                "name" to "a",
+                "value" to "42",
+            ))
+            assertEquals("42", modified.string("value"))
+            assertEquals("42", s.locals(top)["a"])
+
             s.request("next", json("threadId" to thread))
             assertEquals(7, s.top(s.awaitEvent("stopped").int("threadId")!!).int("line"))
             s.request("continue", json("threadId" to thread))
         } ?: return
-        assertEquals("zell 3", out)
+        assertEquals("zell 44", out)
     }
 
     /**

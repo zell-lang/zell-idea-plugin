@@ -36,7 +36,12 @@ private val LOG = logger<ZellDebugProcess>()
  * A debug session of a `zell run` configuration: builds the program, starts it under the in-process agent
  * ([ZellDebugLaunch]) and talks DAP to the agent over a socket. The agent's threads are the program's tasks.
  */
-class ZellDebugProcess(session: XDebugSession, private val configuration: ZellRunConfiguration) :
+class ZellDebugProcess(
+    session: XDebugSession,
+    private val configuration: ZellRunConfiguration,
+    /** When set, the caller has built a CLI session (for example `zell test --debug`) instead of a binary. */
+    private val externalCommandLine: GeneralCommandLine? = null,
+) :
     XDebugProcess(session), DapConnection.Listener {
 
     private val handler = DebuggeeProcessHandler()
@@ -88,6 +93,12 @@ class ZellDebugProcess(session: XDebugSession, private val configuration: ZellRu
     }
 
     private fun start() {
+        externalCommandLine?.let { commandLine ->
+            print("> ${commandLine.commandLineString}\n", ProcessOutputTypes.SYSTEM)
+            attach(commandLine.createProcess().also { current = it })
+            return
+        }
+
         val zell = ZellToolchain.zellExecutable() ?: throw IllegalStateException("The zell compiler was not found")
         val out = ZellDebugLaunch.tempBinary().also { binary = it }
 
@@ -104,7 +115,11 @@ class ZellDebugProcess(session: XDebugSession, private val configuration: ZellRu
 
         val program = ZellDebugLaunch.programCommandLine(configuration, out)
         print("> ${program.commandLineString}\n", ProcessOutputTypes.SYSTEM)
-        val process = program.createProcess().also { current = it }
+        attach(program.createProcess().also { current = it })
+    }
+
+    /** Connects to the DAP agent announced by a running program or external Zell CLI command. */
+    private fun attach(process: Process) {
         pump(process.inputStream, ProcessOutputTypes.STDOUT)
         val address = ZellDebugLaunch.watchStderr(process.errorStream) { print(it, ProcessOutputTypes.STDERR) }
         process.onExit().thenAccept { exitCode = it.exitValue() }
@@ -223,6 +238,14 @@ class ZellDebugProcess(session: XDebugSession, private val configuration: ZellRu
 
     fun evaluate(expression: String, frameId: Int?, context: String): CompletableFuture<JsonObject> =
         connection.request("evaluate", json("expression" to expression, "frameId" to frameId, "context" to context), REQUEST_TIMEOUT_MS)
+
+    /** DAP setVariable edits a local or a scalar child in its parent scope/value. */
+    fun setVariable(variablesReference: Int, name: String, value: String): CompletableFuture<JsonObject> =
+        connection.request(
+            "setVariable",
+            json("variablesReference" to variablesReference, "name" to name, "value" to value),
+            REQUEST_TIMEOUT_MS,
+        )
 
     /** A path of the agent (relative to the build directory when it is not absolute) as a path of this machine. */
     fun localPath(agentPath: String): String {

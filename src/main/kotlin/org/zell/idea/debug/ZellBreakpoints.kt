@@ -19,7 +19,7 @@ import java.util.concurrent.CompletableFuture
 import java.util.concurrent.ConcurrentHashMap
 import javax.swing.JComponent
 
-/** What the agent can do with a line breakpoint beyond a condition: stop from the N-th hit on, log instead of stopping. */
+/** What the agent can do with a line breakpoint beyond a condition: hit counts and logpoints. */
 class ZellLineBreakpointProperties : XBreakpointProperties<ZellLineBreakpointProperties.State>() {
     class State {
         @JvmField var hitCondition: String = ""
@@ -62,9 +62,9 @@ class ZellLineBreakpointType : XLineBreakpointType<ZellLineBreakpointProperties>
         private val logMessage = JBTextField().apply { emptyText.text = "Stop, do not log" }
 
         override fun getComponent(): JComponent = panel {
-            row("Hit count:") {
-                cell(hitCondition).align(AlignX.FILL).comment("Stop from the N-th hit on: <code>3</code>")
-                    .validationOnInput { if (ZellLineBreakpointHandler.hitCount(it.text) != null || it.text.isBlank()) null else error("A positive number") }
+            row("Hit condition:") {
+                cell(hitCondition).align(AlignX.FILL).comment("<code>N</code>, <code>== N</code>, <code>&gt;= N</code>, <code>&gt; N</code>, <code>&lt; N</code>, <code>&lt;= N</code> or <code>% N</code>")
+                    .validationOnInput { if (ZellHitCondition.normalize(it.text) != null || it.text.isBlank()) null else error("Use N, == N, >= N, > N, < N, <= N or % N") }
             }
             row("Log message:") {
                 cell(logMessage).align(AlignX.FILL).comment("Printed to the console instead of stopping; <code>{expression}</code> is replaced by its value")
@@ -78,7 +78,7 @@ class ZellLineBreakpointType : XLineBreakpointType<ZellLineBreakpointProperties>
 
         override fun saveTo(breakpoint: ZellLineBreakpoint) {
             val properties = breakpoint.properties ?: return
-            properties.hitCondition = ZellLineBreakpointHandler.hitCount(hitCondition.text)?.toString().orEmpty()
+            properties.hitCondition = ZellHitCondition.normalize(hitCondition.text).orEmpty()
             properties.logMessage = logMessage.text.trim()
         }
     }
@@ -150,14 +150,11 @@ class ZellLineBreakpointHandler(private val process: ZellDebugProcess) : XBreakp
         /** The key of a file in this handler: a system-independent path. */
         fun pathOf(fileUrl: String): String = FileUtil.toSystemIndependentName(VfsUtilCore.urlToPath(fileUrl))
 
-        /** The agent stops from the N-th hit on (`N` or `>= N`); anything else is not a hit count. */
-        fun hitCount(text: String?): Int? = text?.trim()?.removePrefix(">=")?.trim()?.toIntOrNull()?.takeIf { it > 0 }
-
         /** One breakpoint of `setBreakpoints`: the line of the protocol is 1-based; the empty parts are left out. */
         fun breakpointJson(line: Int, condition: String?, hitCondition: String?, logMessage: String?): Map<String, Any> = buildMap {
             put("line", line + 1)
             condition?.trim()?.takeIf { it.isNotEmpty() }?.let { put("condition", it) }
-            hitCount(hitCondition)?.let { put("hitCondition", it.toString()) }
+            ZellHitCondition.normalize(hitCondition)?.let { put("hitCondition", it) }
             logMessage?.trim()?.takeIf { it.isNotEmpty() }?.let { put("logMessage", it) }
         }
     }

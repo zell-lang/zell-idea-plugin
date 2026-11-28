@@ -24,16 +24,31 @@ class ZellDebugLaunchTest : TestCase() {
     fun testBreakpointJson() {
         assertEquals(mapOf("line" to 6), ZellLineBreakpointHandler.breakpointJson(5, " ", "", null))
         assertEquals(
-            mapOf("line" to 1, "condition" to "x > 2", "hitCondition" to "3", "logMessage" to "x = {x}"),
+            mapOf("line" to 1, "condition" to "x > 2", "hitCondition" to ">= 3", "logMessage" to "x = {x}"),
             ZellLineBreakpointHandler.breakpointJson(0, "x > 2", ">= 3", " x = {x} "),
         )
     }
 
-    fun testHitCount() {
-        assertEquals(3, ZellLineBreakpointHandler.hitCount("3"))
-        assertEquals(3, ZellLineBreakpointHandler.hitCount(">= 3"))
-        assertNull(ZellLineBreakpointHandler.hitCount("% 10"))
-        assertNull(ZellLineBreakpointHandler.hitCount("0"))
-        assertNull(ZellLineBreakpointHandler.hitCount(""))
+    fun testHitCondition() {
+        assertEquals("3", ZellHitCondition.normalize("3"))
+        assertEquals("== 3", ZellHitCondition.normalize("== 3"))
+        assertEquals(">= 3", ZellHitCondition.normalize(">= 3"))
+        assertEquals("> 3", ZellHitCondition.normalize(">3"))
+        assertEquals("< 3", ZellHitCondition.normalize("< 3"))
+        assertEquals("<= 3", ZellHitCondition.normalize("<=3"))
+        assertEquals("% 10", ZellHitCondition.normalize("% 10"))
+        assertEquals("== 3", ZellHitCondition.normalize("= 03"))
+        assertEquals("0", ZellHitCondition.normalize("0"))
+        assertNull(ZellHitCondition.normalize("% 0"))
+        assertNull(ZellHitCondition.normalize("-1"))
+        assertNull(ZellHitCondition.normalize(">="))
+        assertNull(ZellHitCondition.normalize(""))
+    }
+
+    fun testBreakpointJsonPreservesHitConditionOperator() {
+        assertEquals(
+            mapOf("line" to 4, "hitCondition" to "% 5"),
+            ZellLineBreakpointHandler.breakpointJson(3, null, "% 5", null),
+        )
     }
 }

@@ -123,7 +123,7 @@ class ZellEvaluator(private val process: ZellDebugProcess, private val frameId: 
         process.evaluate(expression, frameId, "watch").whenComplete { answer, error ->
             if (error != null) callback.errorOccurred(ZellDebugProcess.errorText(error))
             else callback.evaluated(ZellValue(process, expression, answer.string("result").orEmpty(), answer.string("type"),
-                answer.int("variablesReference") ?: 0, answer.int("indexedVariables"), expression, frameId))
+                answer.int("variablesReference") ?: 0, answer.int("indexedVariables"), expression, 0, frameId))
         }
     }
 }
