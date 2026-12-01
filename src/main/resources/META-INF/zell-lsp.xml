@@ -2,6 +2,19 @@
 <idea-plugin>
     <extensions defaultExtensionNs="com.intellij">
         <platform.lsp.serverSupportProvider implementation="org.zell.idea.lsp.ZellLspServerSupportProvider"/>
+        <!-- Ctrl+hover: the platform's LSP navigation answers only for the Go to Declaration action, not for the hover (ZellGotoDeclarationHandler) -->
+        <gotoDeclarationHandler implementation="org.zell.idea.lsp.ZellGotoDeclarationHandler"/>
+        <!-- Memory and CPU of the zell-lsp process next to its icon; the platform's Language Services row stays too. -->
+        <statusBarWidgetFactory id="Zell.Server.Status" implementation="org.zell.idea.lsp.ZellStatusWidgetFactory"/>
+        <!-- "implements Shape" at a struct, "implemented by Circle, Rect" at an interface; the answers are cached per file (ZellImplementationCache) -->
+        <codeInsight.lineMarkerProvider language="Zell"
+                                        implementationClass="org.zell.idea.lsp.ZellImplementationLineMarkerProvider"/>
+        <!-- Alt+Enter on an interface or its method: the server sends no code actions there, so the intention is built on the PSI. -->
+        <intentionAction>
+            <language>Zell</language>
+            <className>org.zell.idea.lsp.ZellGoToImplementationsIntention</className>
+            <category>Zell</category>
+        </intentionAction>
     </extensions>
 
     <applicationListeners>
@@ -13,6 +26,12 @@
         <action id="org.zell.idea.lsp.Restart" class="org.zell.idea.lsp.ZellLspRestartAction"
                 text="Restart Zell Language Server" description="Stop zell-lsp and start it again">
             <add-to-group group-id="ToolsMenu" anchor="last"/>
+        </action>
+        <!-- textDocument/implementation: the platform LSP client has no feature class for it (ZellGotoImplementationAction) -->
+        <action id="org.zell.idea.lsp.GotoImplementation" class="org.zell.idea.lsp.ZellGotoImplementationAction"
+                text="Go to Implementation" description="Navigate to the Zell implementations of an interface">
+            <keyboard-shortcut keymap="$default" first-keystroke="ctrl alt B"/>
+            <add-to-group group-id="GoToCodeGroup" anchor="after" relative-to-action="GotoDeclaration"/>
         </action>
     </actions>
 </idea-plugin>

@@ -9,3 +9,6 @@ out/
 .idea/
 *.iml
 .DS_Store
+
+# Local release artifacts (`./gradlew buildPlugin`, copied by hand)
+dist/

@@ -19,6 +19,8 @@ release. Move entries under a dated heading when cutting a stable release.
 - New file kinds (main program, test file), Surround With `try … catch`, postfix `.var` and `.return`
 - DAP debugger for Zell run configurations and individual tests (`zell test --debug --wait`): line breakpoints with conditions, all Zell hit-condition forms and log messages, tasks as threads, stack, variable inspection and scalar edits, Evaluate, stepping, and Run to Cursor (in-process debug agent)
 - Sync the grammar, generated parser and PSI corpus to the Zell commit pinned in `gradle.properties`.
+- Go to Implementation (`Ctrl+Alt+B`) for interfaces, their methods and types through `textDocument/implementation`, which the platform LSP client does not make; Ctrl+click on an interface name falls back to its implementations when the server has no definition for it
+- "Go to Implementations" in Alt+Enter on an interface or its method, and gutter icons "implements Shape" / "implemented by Circle, Rect" from the server's type hierarchy, cached per file
 
 ### Changed
 - Preserve red error highlighting for compiler errors tagged as unused code.
