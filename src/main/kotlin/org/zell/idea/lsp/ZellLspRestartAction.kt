@@ -22,6 +22,9 @@ class ZellLspRestartAction : AnAction(), DumbAware {
     override fun getActionUpdateThread(): ActionUpdateThread = ActionUpdateThread.BGT
 
     companion object {
+        /** The id in META-INF/zell-lsp.xml, for other actions that invoke it. */
+        const val ID = "org.zell.idea.lsp.Restart"
+
         fun restart(project: com.intellij.openapi.project.Project) {
             LspServerManager.getInstance(project).stopAndRestartIfNeeded(ZellLspServerSupportProvider::class.java)
         }

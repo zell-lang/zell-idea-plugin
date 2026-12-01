@@ -1,6 +1,9 @@
 package org.zell.idea.lsp
 
 import com.intellij.execution.configurations.GeneralCommandLine
+import com.intellij.execution.process.OSProcessHandler
+import com.intellij.execution.process.ProcessAdapter
+import com.intellij.execution.process.ProcessEvent
 import com.intellij.notification.NotificationGroupManager
 import com.intellij.notification.NotificationType
 import com.intellij.openapi.project.Project
@@ -96,6 +99,29 @@ class ZellLspServerDescriptor(project: Project) : ProjectWideLspServerDescriptor
     override val lspCustomization: LspCustomization = object : LspCustomization() {
         override val diagnosticsCustomizer = ZellDiagnosticsSupport()
 
+        /**
+         * Client-side commands of zell-lsp's code lenses (`zell.runTest`, `zell.debugTest`,
+         * `zell.run`, `zell.showReferences`); see [ZellLspCommands]. On 261 the platform reads
+         * them only from here: the deprecated `lspCommandsSupport` property is ignored once
+         * `lspCustomization` is overridden.
+         */
+        override val commandsCustomizer = object : LspCommandsSupport() {
+            override fun executeCommand(server: LspServer, contextFile: VirtualFile, command: Command) {
+                if (!ZellLspCommands.execute(project, command.command, command.arguments.orEmpty())) {
+                    super.executeCommand(server, contextFile, command)
+                }
+            }
+        }
+
+        /** `zell fmt` through textDocument/formatting is the only Zell formatter. */
+        override val formattingCustomizer = object : LspFormattingSupport() {
+            override fun shouldFormatThisFileExclusivelyByServer(
+                file: VirtualFile,
+                ideCanFormatThisFileItself: Boolean,
+                serverExplicitlyWantsToFormatThisFile: Boolean,
+            ): Boolean = isZellFile(file)
+        }
+
         override val semanticTokensCustomizer = object : LspSemanticTokensSupport() {
             override fun shouldAskServerForSemanticTokens(psiFile: PsiFile): Boolean =
                 psiFile.fileType == ZellFileType
@@ -113,6 +139,24 @@ class ZellLspServerDescriptor(project: Project) : ProjectWideLspServerDescriptor
         (ZellToolchain.lspCommandLine() ?: error("zell-lsp not found"))
             // The project root, when it exists on disk (not for default or light test projects).
             .withWorkDirectory(project.basePath?.takeIf { java.io.File(it).isDirectory })
+
+    /**
+     * The only public place a plugin is handed the server's process: the platform starts the
+     * connector through this method. The handle goes to [ZellServerState], which measures its
+     * memory and CPU for the status bar widget ([ZellStatusWidgetFactory]).
+     */
+    override fun startServerProcess(): OSProcessHandler {
+        val handler = super.startServerProcess()
+        val state = ZellServerState.getInstance(project)
+        val handle = runCatching { handler.process.toHandle() }.getOrNull()
+        if (handle != null) {
+            state.started(handle)
+            handler.addProcessListener(object : ProcessAdapter() {
+                override fun processTerminated(event: ProcessEvent) = state.stopped(handle)
+            })
+        }
+        return handler
+    }
 
     /** `zell` is the language id zell-lsp expects (editors/vscode uses it too). */
     override fun getLanguageId(file: VirtualFile): String = "zell"
@@ -133,34 +177,12 @@ class ZellLspServerDescriptor(project: Project) : ProjectWideLspServerDescriptor
         })
     }
 
-    /**
-     * Client-side commands of zell-lsp's code lenses (`zell.runTest`,
-     * `zell.debugTest`, `zell.run`, `zell.showReferences`); see [ZellLspCommands].
-     * The plugin's supported runtime range is 261.*; gutter run markers
-     * (org.zell.idea.run) remain available for main and test functions too.
-     */
-    override val lspCommandsSupport: LspCommandsSupport = object : LspCommandsSupport() {
-        override fun executeCommand(server: LspServer, contextFile: VirtualFile, command: Command) {
-            if (!ZellLspCommands.execute(project, command.command, command.arguments.orEmpty())) {
-                super.executeCommand(server, contextFile, command)
-            }
-        }
-    }
-
     // `open val`s of LspServerDescriptor in 242 (2025.1 moves them to
     // `lspCustomization` and deprecates these). Defaults are all on.
     override val lspGoToDefinitionSupport: Boolean = true
 
     override val lspHoverSupport: Boolean = true
 
-    /** `zell fmt` through textDocument/formatting is the only Zell formatter. */
-    override val lspFormattingSupport: LspFormattingSupport = object : LspFormattingSupport() {
-        override fun shouldFormatThisFileExclusivelyByServer(
-            file: VirtualFile,
-            ideCanFormatThisFileItself: Boolean,
-            serverExplicitlyWantsToFormatThisFile: Boolean,
-        ): Boolean = isZellFile(file)
-    }
 }
 
 /** An unused-code tag must not replace the underline of a compiler error with grey text. */

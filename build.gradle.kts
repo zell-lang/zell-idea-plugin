@@ -149,6 +149,29 @@ val generateZellParser = tasks.register<GenerateParserTask>("generateZellParser"
     purgeOldFiles = true
 }
 
+// `./gradlew runIdeForUiTests`: a sandbox IDE with the plugin and the Remote Robot server
+// (https://github.com/JetBrains/intellij-ui-test-robot) on http://127.0.0.1:8583, for driving the IDE
+// from outside: JavaScript inside the IDE, component tree, clicks, screenshots. See tools/ui-robot.
+// `-ProbotPort=N` moves it (with ROBOT_PORT=N for robot.py). The robot-server plugin is the only
+// thing downloaded (from the JetBrains plugin repository), and only for this task.
+val runIdeForUiTests by intellijPlatformTesting.runIde.registering {
+    task {
+        jvmArgumentProviders += CommandLineArgumentProvider {
+            listOf(
+                "-Drobot-server.port=" + providers.gradleProperty("robotPort").getOrElse("8583"),
+                "-Dide.mac.message.dialogs.as.sheets=false",
+                "-Djb.privacy.policy.text=<!--999.999-->",
+                "-Djb.consents.confirmation.enabled=false",
+                "-Dide.show.tips.on.startup.default.value=false",
+                "-Didea.trust.all.projects=true",
+            )
+        }
+    }
+    plugins {
+        robotServerPlugin()
+    }
+}
+
 tasks {
     compileJava { dependsOn(generateZellLexer, generateZellParser) }
     compileKotlin { dependsOn(generateZellLexer, generateZellParser) }

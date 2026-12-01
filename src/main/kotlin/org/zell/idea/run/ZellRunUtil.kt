@@ -1,6 +1,7 @@
 package org.zell.idea.run
 
 import com.intellij.psi.PsiElement
+import com.intellij.psi.PsiFile
 import com.intellij.psi.util.PsiTreeUtil
 import org.zell.idea.psi.ZellTypes
 
@@ -8,7 +9,8 @@ import org.zell.idea.psi.ZellTypes
 object ZellRunUtil {
     /** A top-level `func` (not a method: methods sit inside `struct_member`). */
     fun isTopLevelFunc(e: PsiElement?): Boolean =
-        e != null && e.node.elementType == ZellTypes.FUNC_DECL && e.parent?.node?.elementType == ZellTypes.TOP_LEVEL_DECL
+        // `node` is null for PsiDirectory and other non-AST elements.
+        e?.node?.elementType == ZellTypes.FUNC_DECL && e?.parent?.node?.elementType == ZellTypes.TOP_LEVEL_DECL
 
     /** `func main()` / `async func main()` at the top level. */
     fun isMainFunction(e: PsiElement?): Boolean =
@@ -37,7 +39,7 @@ object ZellRunUtil {
     /** The enclosing top-level function of [e], or null. */
     fun enclosingTopLevelFunc(e: PsiElement): PsiElement? {
         var cur: PsiElement? = e
-        while (cur != null) {
+        while (cur != null && cur !is PsiFile) {
             if (isTopLevelFunc(cur)) return cur
             cur = cur.parent
         }
